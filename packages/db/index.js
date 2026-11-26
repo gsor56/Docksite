@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { config } from '@docksite/config';
+import { backupDatabase } from './backup.js';
 
 mkdirSync(dirname(config.DATABASE_PATH), { recursive: true });
 export const db = new Database(config.DATABASE_PATH);
@@ -12,14 +13,29 @@ db.pragma('busy_timeout = 5000');
 
 export const now = () => new Date().toISOString();
 export function migrate() {
+  const directory = new URL('./migrations/', import.meta.url);
+  const versions = readdirSync(directory)
+    .filter((file) => file.endsWith('.sql'))
+    .sort();
+  const hasTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?");
+  const installed = hasTable.get('schema_migrations')
+    ? new Set(
+        db
+          .prepare('SELECT version FROM schema_migrations')
+          .all()
+          .map((row) => row.version),
+      )
+    : new Set();
+  if (
+    versions.some((version) => !installed.has(version)) &&
+    db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*'").get()
+  )
+    backupDatabase(db, config.DATABASE_PATH);
   db.exec(
     'CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, checksum TEXT NOT NULL, applied_at TEXT NOT NULL)',
   );
-  const directory = new URL('./migrations/', import.meta.url);
   const applied = [];
-  for (const version of readdirSync(directory)
-    .filter((file) => file.endsWith('.sql'))
-    .sort()) {
+  for (const version of versions) {
     const sql = readFileSync(new URL(version, directory), 'utf8');
     const checksum = createHash('sha256').update(sql).digest('hex');
     const existing = db
