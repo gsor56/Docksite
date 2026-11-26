@@ -52,7 +52,7 @@
     </div>
   <% } %>
   <% if (['domain_chosen','live'].includes(project.state)) { %>
-    <div class="card stack">
+    <div class="card stack" id="project-token">
       <h2>Project token</h2>
       <p>Use the token as a bearer credential for <code>/api/projects/<%= project.id %>/reports</code>.</p>
       <% for (const token of tokens) { %><p class="metadata"><%= token.prefix %> · <%= token.revoked_at ? 'Revoked' : 'Active' %><% if (token.last_used_at) { %> · Last used <%= date(token.last_used_at) %><% } %></p><% } %>

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { config } from '@docksite/config';
 import { db, now } from '@docksite/db';
 import { mediaList, findMedia } from '@docksite/db/repositories/media';
+import { findUser } from '@docksite/db/repositories/users';
 import { allTools, toolById } from '@docksite/db/repositories/tools';
 import { recordActivity } from '@docksite/db/repositories/activity';
 import { parse, idSchema, optionalId, futureDate } from '@docksite/utils/validation';
@@ -43,6 +44,7 @@ export async function create(req, res) {
   await writeFile(fullPath, req.file.buffer, { flag: 'wx' });
   try {
     db.transaction(() => {
+      if (!findUser(req.user.id)?.is_active) throw new HttpError(403, 'Account unavailable.');
       const id = Number(
         db
           .prepare(
@@ -60,7 +62,7 @@ export async function create(req, res) {
           ).lastInsertRowid,
       );
       recordActivity(req.user.id, 'media.upload', 'media', id);
-    })();
+    }).immediate();
   } catch (error) {
     await unlink(fullPath);
     throw error;

@@ -1,5 +1,6 @@
 import { db, now } from '../index.js';
 import { recordEvent } from './analytics.js';
+import { HttpError } from '@docksite/utils/http';
 
 export const ownLinks = (userId) =>
   db
@@ -20,28 +21,32 @@ export const clicks = (id) =>
     )
     .all(id);
 export function insertLink(data, userId, toolId) {
-  return db.transaction(() => {
-    const id = Number(
-      db
-        .prepare(
-          'INSERT INTO short_links (tool_id,user_id,code,destination_url,password_hash,expires_at,click_limit,is_active,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-        )
-        .run(
-          toolId,
-          userId,
-          data.code,
-          data.destination_url,
-          data.password_hash,
-          data.expires_at,
-          data.click_limit,
-          data.is_active ? 1 : 0,
-          now(),
-          now(),
-        ).lastInsertRowid,
-    );
-    recordEvent(toolId, userId, 'use', { action: 'create', short_link_id: id });
-    return id;
-  })();
+  return db
+    .transaction(() => {
+      if (!db.prepare('SELECT 1 FROM users WHERE id=? AND is_active=1').get(userId))
+        throw new HttpError(403, 'Account unavailable.');
+      const id = Number(
+        db
+          .prepare(
+            'INSERT INTO short_links (tool_id,user_id,code,destination_url,password_hash,expires_at,click_limit,is_active,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+          )
+          .run(
+            toolId,
+            userId,
+            data.code,
+            data.destination_url,
+            data.password_hash,
+            data.expires_at,
+            data.click_limit,
+            data.is_active ? 1 : 0,
+            now(),
+            now(),
+          ).lastInsertRowid,
+      );
+      recordEvent(toolId, userId, 'use', { action: 'create', short_link_id: id });
+      return id;
+    })
+    .immediate();
 }
 export function consumeClick(link, userId, metadata) {
   return db.transaction(() => {

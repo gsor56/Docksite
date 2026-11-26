@@ -1,0 +1,45 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<%- include('partials/page-header', { heading: title, subline: user.email, catalogHeader: true }) %>
+<section class="page-section stack">
+  <form class="card product-card stack" method="post" action="/account/password">
+    <h2>Change password</h2>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="label">Current password<input class="input" type="password" name="current_password" required maxlength="72" autocomplete="current-password"></label>
+    <label class="label">New password<input class="input" type="password" name="new_password" required minlength="12" maxlength="72" autocomplete="new-password"></label>
+    <div><button class="btn">Save password</button></div>
+  </form>
+  <div class="card product-card stack">
+    <h2>Active sessions</h2>
+    <% if (!sessions.length) { %><p>No active sessions to list.</p><% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>App</th><th>Signed in (UTC)</th><th>Last active (UTC)</th></tr></thead>
+        <tbody><% for (const session of sessions) { %><tr>
+          <td><%= session.app === 'cms' ? 'CMS' : 'Public apps' %><%= session.current ? ' (current)' : '' %></td>
+          <td><time datetime="<%= session.created_at %>"><%= session.created_at.slice(0, 16).replace('T', ' ') %></time></td>
+          <td><time datetime="<%= session.updated_at %>"><%= session.updated_at.slice(0, 16).replace('T', ' ') %></time></td>
+        </tr><% } %></tbody>
+      </table></div>
+      <form method="post" action="/account/sessions">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-secondary">Sign out other sessions</button>
+      </form>
+    <% } %>
+  </div>
+  <div class="card product-card stack">
+    <h2>Account data</h2>
+    <div><a class="btn btn-secondary" href="/account/data">Download JSON</a></div>
+    <% if (projects.length) { %><h3>Project tokens</h3><ul>
+      <% for (const project of projects) { %><li><a href="<%= cmsUrl('/projects/' + project.id) %>#project-token">Manage token for <%= project.name %></a></li><% } %>
+    </ul><% } %>
+  </div>
+  <form class="card product-card stack" method="post" action="/account/delete">
+    <h2>Delete account</h2>
+    <p>This closes your account, archives your projects and disables your short links.</p>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="label">Current password<input class="input" type="password" name="current_password" required maxlength="72" autocomplete="current-password"></label>
+    <label class="label">Type DELETE to confirm<input class="input" name="confirmation" required pattern="DELETE" maxlength="6" autocomplete="off"></label>
+    <div><button class="btn btn-secondary danger">Delete account</button></div>
+  </form>
+</section>
+<%- include('partials/footer') %>

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { config } from '@docksite/config';
 import { platformUrl } from '@docksite/config/urls';
-import { db, now } from '@docksite/db';
+import { db, now, projectsInstalled } from '@docksite/db';
 import {
   audit,
   changeState,
@@ -219,7 +219,7 @@ export async function checkLiveProject(id, verify = check) {
 }
 
 export function startProjectWorker() {
-  if (!config.PROJECTS_ENABLED) return;
+  if (!projectsInstalled()) return;
   let busy = false;
   async function run() {
     if (busy) return;
@@ -228,11 +228,12 @@ export function startProjectWorker() {
       const timestamp = Date.now();
       const jobs = db
         .prepare(
-          `SELECT project_id FROM project_domains WHERE dns_action IS NOT NULL
+          `SELECT project_id FROM project_domains WHERE ${config.PROJECTS_ENABLED ? 'dns_action IS NOT NULL' : "dns_action='remove'"}
         AND COALESCE(lease_until,0)<=? AND COALESCE(retry_at,0)<=? ORDER BY id LIMIT 30`,
         )
         .all(timestamp, timestamp);
       for (const { project_id } of jobs) await reconcileProjectDns(project_id);
+      if (!config.PROJECTS_ENABLED) return;
       const due = new Date(timestamp - config.PROJECT_CHECK_INTERVAL_SECONDS * 1000).toISOString();
       const live = db
         .prepare(
@@ -248,6 +249,6 @@ export function startProjectWorker() {
     }
   }
   void run();
-  const timer = setInterval(run, config.PROJECT_CHECK_INTERVAL_SECONDS * 1000);
+  const timer = setInterval(run, Math.min(30, config.PROJECT_CHECK_INTERVAL_SECONDS) * 1000);
   timer.unref();
 }

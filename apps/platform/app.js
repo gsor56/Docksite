@@ -12,6 +12,7 @@ import api from './routes/api.js';
 import seo from './routes/seo.js';
 import information from './routes/information.js';
 import projects, { projectTokenApi } from './routes/projects.js';
+import account from './routes/account.js';
 import { projectDomainGateway } from './middleware/project-domains.js';
 
 export function createPlatformApp({ localGateway = true } = {}) {
@@ -45,7 +46,7 @@ export function createPlatformApp({ localGateway = true } = {}) {
           .render('errors/404', { title: 'Tool not found', error: 'This tool is unavailable.' })
       : next(),
   );
-  if (config.PROJECTS_ENABLED) app.use(projects);
+  if (config.PROJECTS_ENABLED) app.use(projects, account);
   app.use(auth, pages, tools, api, seo, information);
   finishApp(app);
   return app;

@@ -1,5 +1,8 @@
 import multer from 'multer';
+import { unlink } from 'node:fs/promises';
+import { basename, resolve } from 'node:path';
 import { config } from '@docksite/config';
+import { db } from '@docksite/db';
 import { HttpError } from './http.js';
 
 export const upload = multer({
@@ -11,6 +14,18 @@ export const upload = multer({
     callback(null, true);
   },
 });
+
+export async function removeStoredMedia({ id, stored_path }) {
+  if (
+    basename(stored_path) !== stored_path ||
+    !/^[a-z0-9-]+\.(png|jpg|webp|gif)$/i.test(stored_path)
+  )
+    throw new Error('Invalid stored upload filename.');
+  await unlink(resolve(config.UPLOAD_DIR, stored_path)).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  db.prepare('DELETE FROM media WHERE id=? AND stored_path=?').run(id, stored_path);
+}
 export function imageType(buffer) {
   if (buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
     return { mime: 'image/png', extension: 'png' };

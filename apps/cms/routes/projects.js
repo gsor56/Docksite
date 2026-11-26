@@ -29,7 +29,7 @@ import {
 } from '@docksite/db/repositories/projects';
 
 const router = Router();
-const writeLimit = formLimit(15);
+const writeLimit = formLimit(30, (req) => String(req.user.id));
 const projectId = (req) => parse(idSchema, req.params.id);
 const route = (res, id) => res.locals.basePath + '/projects' + (id ? '/' + id : '');
 

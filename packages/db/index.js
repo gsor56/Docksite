@@ -14,6 +14,10 @@ db.pragma('busy_timeout = 5000');
 export const now = () => new Date().toISOString();
 export const projectsInstalled = () =>
   Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='projects'").get());
+export const accountsInstalled = () =>
+  Boolean(
+    db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name='session_version'").get(),
+  );
 export function migrate() {
   const directory = new URL('./migrations/', import.meta.url);
   const files = (source, prefix = '') =>
@@ -81,7 +85,7 @@ export function requireSchema() {
     !db
       .prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'developer_approved_at'")
       .get() ||
-    (config.PROJECTS_ENABLED && !projectsInstalled())
+    (config.PROJECTS_ENABLED && (!projectsInstalled() || !accountsInstalled()))
   ) {
     throw new Error('Database is not migrated. Run npm run migrate.');
   }

@@ -1,6 +1,7 @@
 import session from 'express-session';
 import { db, now } from '@docksite/db';
 import { config } from '@docksite/config';
+import { findUser } from '@docksite/db/repositories/users';
 
 export class SQLiteSessionStore extends session.Store {
   constructor(app) {
@@ -19,6 +20,11 @@ export class SQLiteSessionStore extends session.Store {
   }
   set(sid, data, callback = () => {}) {
     try {
+      if (data.userId) {
+        const user = findUser(data.userId);
+        if (!user?.is_active || (user.session_version ?? 0) !== (data.sessionVersion ?? 0))
+          return this.destroy(sid, callback);
+      }
       const expiration = data.cookie?.expires
         ? new Date(data.cookie.expires).getTime()
         : Date.now() + config.SESSION_TTL_SECONDS * 1000;

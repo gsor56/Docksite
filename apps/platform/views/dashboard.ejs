@@ -7,6 +7,8 @@
     <div class="btn-row account-actions">
       <% if (shortener) { %><a class="btn btn-secondary btn-small" href="<%= shortener.url + '/dashboard' %>">My short links (<%= links %>)</a><% } %>
       <a class="btn btn-small" href="/build">Submit a project</a>
+      <% if (projectsEnabled) { %><a class="btn btn-secondary btn-small" href="/account">Account settings</a><% } %>
+      <% if (projectsEnabled) { %><a class="btn btn-secondary btn-small" href="/projects">My projects</a><% } %>
       <% if (cmsReady) { %><a class="btn btn-secondary btn-small" href="<%= cmsUrl(user.role === 'contributor' ? '/tools' : '/dashboard') %>">Open CMS</a><% } %>
     </div>
   </div>
