@@ -28,7 +28,7 @@ export function openOperators(directory = dataDirectory) {
     return (await bcrypt.compare(password, hash)) && Boolean(row);
   }
   return {
-    async create(username, password) {
+    async create(username, password, prepareEnrollment) {
       if (typeof username !== 'string' || !operatorPattern.test(username))
         throw new HttpError(
           422,
@@ -36,6 +36,8 @@ export function openOperators(directory = dataDirectory) {
         );
       const hash = await bcrypt.hash(parse(passwordSchema, password), 12);
       const secret = newTotpSecret();
+      if (find.get(username)) throw new HttpError(409, 'This operator already exists.');
+      await prepareEnrollment?.(secret);
       if (
         !db
           .prepare(

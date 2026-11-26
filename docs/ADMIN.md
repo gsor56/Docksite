@@ -16,7 +16,7 @@ If the host only exposes the main application port, leave `ADMIN_API_PORT=0` and
 
 ## Run the panel and CLI
 
-From the repository root, create an operator in a private terminal. Set a password and enrol the one-time enrollment key in a TOTP authenticator for six digits at 30-second intervals.
+From the repository root, create an operator in a private terminal and set a password. The command gives you the path to a private QR image. Scan it with your TOTP authenticator and delete the image after enrolling.
 
 ```sh
 node tools/admin-local/cli.js create-operator my-operator
@@ -58,5 +58,5 @@ Project removal archives the listing and queues DNS removal. Suspension also rem
 - The API exposes dashboard totals, project list/search/detail, approve/reject/suspend/restore/remove, user list/disable and audit reads. Each authenticated operation is recorded with an operator name and time.
 - The client signs the method, raw path and query, Unix timestamp in seconds, random nonce, operator name and SHA-256 digest of the raw body using HMAC-SHA256. Requests must be within 30 seconds of server time. SQLite consumes nonces across processes and restarts. The API rejects cookies and rate-limits calls to 40 per minute per IP.
 - The unpredictable URL reduces incidental discovery. The signing key authorizes all operator actions. A person or process holding that key can call the API without the local panel. Keep the listener private where possible, restrict key access, and rotate the signing key and prefix together after suspected exposure.
-- The panel binds to `127.0.0.1` and validates Host, enforces local CSRF and restrictive browser headers, and uses a ten-minute session with an absolute expiry. The local database stores password hashes and TOTP enrollment keys. It records the last used TOTP step to reject replay. Someone with access to the operator’s OS account or files is outside that trust boundary.
+- The panel binds to `127.0.0.1` and validates Host, enforces local CSRF and restrictive browser headers, and uses a ten-minute session with an absolute expiry. The local database stores password hashes and TOTP enrollment keys. It records the last used TOTP step to reject replay. The operator database and enrollment image both need private filesystem access.
 - Keep service and operator clocks synchronized. Keep operator data, signing configuration, deployment secrets, private reports and database backups off public GitHub storage.

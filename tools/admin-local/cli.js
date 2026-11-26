@@ -1,8 +1,12 @@
 import { Writable } from 'node:stream';
 import { createInterface } from 'node:readline/promises';
+import { randomUUID } from 'node:crypto';
+import { open, unlink } from 'node:fs/promises';
+import { join } from 'node:path';
+import QRCode from 'qrcode';
 import { parse, idSchema } from '@docksite/utils/validation';
 import { createAdminClient } from './client.js';
-import { loadLocalEnvironment } from './config.js';
+import { dataDirectory, loadLocalEnvironment } from './config.js';
 import { openOperators } from './operators.js';
 
 const [command, username, value, extra, page] = process.argv.slice(2);
@@ -46,11 +50,29 @@ async function run(operators) {
   if (command === 'create-operator') {
     if (password !== (await prompt('Repeat password')))
       throw new Error('The passwords do not match.');
-    const secret = await operators.create(username, password);
-    console.log(
-      'Enrol this key in your authenticator as a 6-digit, 30-second time-based code. It is shown once.',
-    );
-    console.log(secret);
+    const enrollment = join(dataDirectory, 'enroll-' + randomUUID() + '.png');
+    let created = false;
+    try {
+      await operators.create(username, password, async (secret) => {
+        const issuer = 'Docksite admin';
+        const parameters = new URLSearchParams({ secret, issuer, digits: '6', period: '30' });
+        const uri =
+          'otpauth://totp/' + encodeURIComponent(issuer + ':' + username) + '?' + parameters;
+        const qr = await QRCode.toBuffer(uri, { width: 320 });
+        const file = await open(enrollment, 'wx', 0o600);
+        created = true;
+        try {
+          await file.writeFile(qr);
+        } finally {
+          await file.close();
+        }
+      });
+    } catch (error) {
+      if (created) await unlink(enrollment);
+      throw error;
+    }
+    console.log('Scan the private enrollment QR in your authenticator, then delete the image.');
+    console.log(enrollment);
     return;
   }
   const code = await prompt('One-time code');
