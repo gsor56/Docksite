@@ -271,7 +271,7 @@ export function informationPages() {
             ' seconds (' +
             config.SESSION_TTL_SECONDS / 86400 +
             ' days). Logout clears the relevant cookie and destroys its session. Cookies can be set before login because forms use session-backed CSRF tokens.',
-          'In local path mode cookies are host-only; ports do not isolate browser cookies. In production subdomain mode the public cookie uses the base-domain scope, while the CMS cookie remains host-only.',
+          'Both cookies are host-only. A tool on a separate hostname can use the same account with its own sign-in.',
         ]),
         section('Other storage', [
           'The current frontend does not use localStorage or sessionStorage. No advertising or optional tracking cookie has been added. Password unlock grants are stored in the server session, not as a separate browser cookie.',

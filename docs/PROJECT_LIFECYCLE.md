@@ -7,7 +7,7 @@ Developers operate their own tools. Docksite reviews the submitted destination, 
 ## Configuration and migration
 
 - `PROJECTS_ENABLED=true` adds the CMS project workspace, public submission, account controls and reports API. Existing tools, submissions, roles, routes and data remain in use. Existing approved legacy listings keep their original workflow.
-- `PROJECTS_DEMO=true` enables managed projects and uses a separate `PROJECTS_DEMO_DATA_DIR`. It forces path URLs, disables SMTP delivery and simulates GitHub validation, public ownership checks and DNS. Use fake accounts and example URLs. It is rejected in production.
+- `PROJECTS_DEMO=true` enables managed projects, including on an HTTPS hosted demo. Its `PROJECTS_DEMO_DATA_DIR` must be separate from the normal SQLite and upload paths. It forces path URLs, disables SMTP delivery and production DNS credentials, simulates GitHub and ownership checks, and adds `noindex` to public pages. Use fake accounts and example URLs.
 - `PROJECT_LIMIT` defaults to five projects per account, excluding archived and rejected projects. `PROJECT_CHECK_INTERVAL_SECONDS` controls the minimum interval between scheduled checks for a live project.
 - Apply `npm run migrate` before starting standalone services. Root `index.js` migrates on startup. The runner makes a consistent SQLite copy in `migration-backups/` beside an existing database before pending migrations. Treat those copies as private data and apply a backup retention policy.
 

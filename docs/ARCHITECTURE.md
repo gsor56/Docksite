@@ -44,7 +44,7 @@ Applied SQL checksums are immutable. Existing schemas receive a consistent SQLit
 
 ## Sessions and roles
 
-packages/auth/index.js uses express-session and SQLiteSessionStore. Public sessions use docksite.sid/public; CMS uses docksite.cms.sid/cms and another secret. Cookies are HttpOnly, SameSite=Lax, configured expiry, path / and Secure under HTTPS. Login regenerates sessions; logout destroys them. Fresh user lookup on every request applies deactivation and role changes.
+`packages/auth/index.js` uses express-session and SQLiteSessionStore. The public and CMS session stores use separate signing keys. Cookies are host-only, HttpOnly, SameSite=Lax and Secure under HTTPS. The platform and its path-mounted shortener can share a public session. On a separate hostname, the shortener uses the same accounts with a separate sign-in. Login regenerates sessions and logout destroys them. Fresh user lookup applies deactivation and role changes.
 
 bcrypt uses cost 12. Password validation enforces 12 characters minimum and 72 UTF-8 bytes maximum. Public registration only allows user or contributor roles. CMS access for a contributor requires an approval timestamp. First-owner setup requires an empty owner set and SETUP_TOKEN. owner-setup.js supplies the challenge automatically only for direct loopback development without forwarding headers. setup-owner.js is the command alternative.
 

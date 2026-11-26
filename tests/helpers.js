@@ -1,4 +1,5 @@
 import { mkdtemp, rm } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
@@ -6,6 +7,7 @@ import { request } from 'node:http';
 
 export async function prepareEnvironment() {
   const directory = await mkdtemp(join(tmpdir(), 'docksite-test-'));
+  const secret = () => randomBytes(32).toString('hex');
   async function port() {
     const server = createServer();
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -27,10 +29,18 @@ export async function prepareEnvironment() {
     URL_MODE: 'path',
     DATABASE_PATH: join(directory, 'database.sqlite'),
     UPLOAD_DIR: join(directory, 'uploads'),
-    SESSION_SECRET: 'public-test-secret-with-at-least-32-characters',
-    CMS_SESSION_SECRET: 'cms-test-secret-with-at-least-32-characters',
-    ANALYTICS_HASH_SECRET: 'analytics-test-secret-with-at-least-32-characters',
-    SETUP_TOKEN: 'setup-test-token-with-at-least-32-characters',
+    SESSION_SECRET: secret(),
+    CMS_SESSION_SECRET: secret(),
+    ANALYTICS_HASH_SECRET: secret(),
+    SETUP_TOKEN: secret(),
+    PROJECTS_ENABLED: 'false',
+    PROJECTS_DEMO: 'false',
+    PROJECTS_DEMO_DATA_DIR: join(directory, 'project-demo'),
+    CLOUDFLARE_DNS_ZONE_ID: '',
+    CLOUDFLARE_DNS_TOKEN: '',
+    ADMIN_API_ENABLED: 'false',
+    ADMIN_API_SECRET: '',
+    TRUST_PROXY: '0',
     PORT: String(await port()),
     SERVER_PORT: '',
     CMS_PORT: String(await port()),
@@ -66,8 +76,7 @@ export class Client {
     const response = await this.request(path);
     const html = await response.text();
     const token = html.match(/name="_csrf" value="([^"]+)"/)?.[1];
-    if (!token)
-      throw new Error(`No CSRF token at ${path}: ${response.status} ${html.slice(0, 400)}`);
+    if (!token) throw new Error(`No CSRF token at ${path}: HTTP ${response.status}`);
     return token;
   }
   async post(path, values, tokenPath = '/login') {

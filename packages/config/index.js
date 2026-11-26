@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
+import { existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import { adminPrefixPattern, adminSecretPattern } from '../utils/admin-protocol.js';
 
@@ -105,12 +106,33 @@ if (config.NODE_ENV === 'production' && config.URL_SCHEME !== 'https') {
 if (config.SESSION_SECRET === config.CMS_SESSION_SECRET) {
   throw new Error('Platform and CMS must have different session secrets.');
 }
+
+function storagePath(path) {
+  let existing = path;
+  while (!existsSync(existing)) {
+    const parent = dirname(existing);
+    if (parent === existing) return path;
+    existing = parent;
+  }
+  return resolve(realpathSync(existing), relative(existing, path));
+}
+
+function contains(directory, path) {
+  const part = relative(directory, path);
+  return !isAbsolute(part) && part !== '..' && !part.startsWith('..' + sep);
+}
+
 if (config.PROJECTS_DEMO) {
-  if (config.NODE_ENV === 'production') throw new Error('Project demo mode is for development.');
   const directory = resolve(rootPath, config.PROJECTS_DEMO_DATA_DIR);
   const demoDatabase = resolve(directory, 'database.sqlite');
   const demoUploads = resolve(directory, 'uploads');
-  if (demoDatabase === config.DATABASE_PATH || demoUploads === config.UPLOAD_DIR)
+  const liveStorage = [config.DATABASE_PATH, config.UPLOAD_DIR].map(storagePath);
+  const demoStorage = [directory, demoDatabase, demoUploads].map(storagePath);
+  if (
+    liveStorage.some((path) =>
+      demoStorage.some((demo) => contains(demo, path) || contains(path, demo)),
+    )
+  )
     throw new Error('Use a separate directory for project demo data.');
   Object.assign(config, {
     PROJECTS_ENABLED: true,
@@ -118,8 +140,13 @@ if (config.PROJECTS_DEMO) {
     DATABASE_PATH: demoDatabase,
     UPLOAD_DIR: demoUploads,
     SMTP_HOST: '',
+    SMTP_USER: '',
+    SMTP_PASSWORD: '',
+    SMTP_FROM: '',
     REVIEW_EMAIL: '',
     CONTACT_EMAIL: '',
+    CLOUDFLARE_DNS_ZONE_ID: '',
+    CLOUDFLARE_DNS_TOKEN: '',
   });
 }
 if (config.ADMIN_API_ENABLED) {

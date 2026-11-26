@@ -54,6 +54,7 @@ export function configureApp(app, scope, appDirectory) {
     res.locals.title = res.locals.platformName;
     res.locals.description = '';
     res.locals.noindex =
+      config.PROJECTS_DEMO ||
       scope !== 'platform' ||
       ['/dashboard', '/login', '/register', '/setup', '/build'].includes(req.path);
     if (res.locals.noindex)

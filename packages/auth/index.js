@@ -3,12 +3,15 @@ import { config } from '@docksite/config';
 import { findUser } from '@docksite/db/repositories/users';
 import { SQLiteSessionStore } from './session-store.js';
 
+const cookieOptions = () => ({
+  httpOnly: true,
+  secure: config.URL_SCHEME === 'https',
+  sameSite: 'lax',
+  path: '/',
+});
+
 export function authentication(scope) {
   const cms = scope === 'cms';
-  const sharedDomain =
-    config.NODE_ENV === 'production' && config.URL_MODE === 'subdomain' && !cms
-      ? `.${config.BASE_DOMAIN}`
-      : undefined;
   return [
     session({
       name: cms ? 'docksite.cms.sid' : 'docksite.sid',
@@ -17,12 +20,8 @@ export function authentication(scope) {
       resave: false,
       saveUninitialized: false,
       cookie: {
-        httpOnly: true,
-        secure: config.URL_SCHEME === 'https',
-        sameSite: 'lax',
+        ...cookieOptions(),
         maxAge: config.SESSION_TTL_SECONDS * 1000,
-        path: '/',
-        domain: sharedDomain,
       },
     }),
     (req, res, next) => {
@@ -64,11 +63,5 @@ export async function endUserSession(req, res, scope) {
   await new Promise((resolve, reject) =>
     req.session.destroy((error) => (error ? reject(error) : resolve())),
   );
-  res.clearCookie(scope === 'cms' ? 'docksite.cms.sid' : 'docksite.sid', {
-    path: '/',
-    domain:
-      config.NODE_ENV === 'production' && config.URL_MODE === 'subdomain' && scope !== 'cms'
-        ? `.${config.BASE_DOMAIN}`
-        : undefined,
-  });
+  res.clearCookie(scope === 'cms' ? 'docksite.cms.sid' : 'docksite.sid', cookieOptions());
 }
