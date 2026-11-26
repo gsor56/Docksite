@@ -1,0 +1,16 @@
+<%- include('partials/start') %>
+<section class="page-section stack">
+  <div class="grid">
+    <div class="card product-card stack"><h2>Projects by state</h2><dl class="info-list">
+      <% for (const [state, total] of Object.entries(totals.states)) { %><div><dt><%= stateName(state) %></dt><dd><%= total %></dd></div><% } %>
+    </dl></div>
+    <div class="card product-card stack"><h2>Abuse reports</h2>
+      <% if (!totals.reports.length) { %><p>No reports received.</p><% } else { %><dl class="info-list">
+      <% for (const report of totals.reports) { %><div><dt><%= report.status %></dt><dd><%= report.total %></dd></div><% } %>
+      </dl><p>Report details are in the private CMS inbox.</p><% } %>
+    </div>
+  </div>
+  <div class="section-heading"><h2>Review queue (<%= totals.queue %>)</h2><a href="/projects?review=1">Open queue</a></div>
+  <%- include('partials/projects-table') %>
+</section>
+<%- include('partials/end') %>

@@ -1,0 +1,18 @@
+<%- include('partials/start') %>
+<section class="page-section stack">
+  <% if (!users.length) { %><p>No users on this page.</p><% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Account</th><th>Email</th><th>Role</th><th>Access</th><th>Action</th></tr></thead>
+      <tbody><% for (const user of users) { %><tr>
+        <td><%= user.username %></td><td><%= user.email %></td><td><%= user.role %></td><td><%= user.is_active ? 'Active' : 'Disabled' %></td>
+        <td><% if (user.is_active) { %><details><summary>Disable account</summary><form class="stack" method="post" action="/users/<%= user.id %>/disable">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="label">Operator password<input class="input" name="current_password" type="password" required maxlength="72" autocomplete="current-password"></label>
+          <div><button class="btn btn-secondary danger">Disable</button></div>
+        </form></details><% } %></td>
+      </tr><% } %></tbody>
+    </table></div>
+  <% } %>
+  <%- include('partials/pagination') %>
+</section>
+<%- include('partials/end') %>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title><%= title %> · Docksite admin</title>
+  <link rel="icon" href="/assets/brand/docksite-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/global.css">
+  <link rel="stylesheet" href="/assets/design.css">
+</head>
+<body class="site-docksite site-admin">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="header site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-label="Docksite admin dashboard"><img src="/assets/brand/docksite-lockup.svg" alt="Docksite" width="146" height="32"></a>
+    <% if (operator) { %>
+      <details class="mobile-nav">
+        <summary class="btn btn-secondary btn-small">Menu</summary>
+        <nav aria-label="Admin navigation"><%- include('nav') %></nav>
+      </details>
+      <nav class="desktop-nav" aria-label="Admin navigation"><%- include('nav') %></nav>
+    <% } %>
+  </div>
+</header>
+<main id="main" class="container main">
+  <header class="page-header"><div class="page-header-content"><h1><%= title %></h1></div></header>

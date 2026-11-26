@@ -1,0 +1,17 @@
+<%- include('partials/start') %>
+<section class="page-section stack">
+  <form class="card product-card stack" method="get" action="/projects">
+    <div class="row">
+      <label class="label">Search projects<input class="input" type="search" name="search" value="<%= filters.search %>" maxlength="100"></label>
+      <label class="label">State<select class="input" name="state"><option value="">All states</option>
+        <% for (const state of projectStates) { %><option value="<%= state %>" <%= state === filters.state ? 'selected' : '' %>><%= stateName(state) %></option><% } %>
+      </select></label>
+    </div>
+    <label class="check-label"><input name="review" type="checkbox" value="1" <%= filters.review === '1' ? 'checked' : '' %>>Review queue only</label>
+    <div><button class="btn">Filter projects</button></div>
+  </form>
+  <p class="muted"><%= total %> projects found</p>
+  <%- include('partials/projects-table') %>
+  <%- include('partials/pagination') %>
+</section>
+<%- include('partials/end') %>

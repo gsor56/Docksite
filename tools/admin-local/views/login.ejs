@@ -1,0 +1,11 @@
+<%- include('partials/start') %>
+<section class="page-section form-page">
+  <form class="card product-card stack" method="post" action="/login">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="label">Operator name<input class="input" name="username" maxlength="40" autocomplete="username" required></label>
+    <label class="label">Password<input class="input" type="password" name="password" maxlength="72" autocomplete="current-password" required></label>
+    <label class="label">Authenticator code<input class="input" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+    <div><button class="btn">Sign in</button></div>
+  </form>
+</section>
+<%- include('partials/end') %>

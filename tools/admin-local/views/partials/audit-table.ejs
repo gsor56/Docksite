@@ -1,0 +1,11 @@
+<% if (!audit.length) { %><p>No audit entries.</p><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Record</th></tr></thead>
+    <tbody><% for (const entry of audit) { %><tr>
+      <td><time datetime="<%= entry.created_at %>"><%= formatTime(entry.created_at) %></time></td>
+      <td><%= entry.operator || (entry.actor_id ? 'User #' + entry.actor_id : 'Worker') %></td>
+      <td><code><%= entry.action %></code></td>
+      <td><%= entry.entity_type %> <%= entry.entity_id || '' %></td>
+    </tr><% } %></tbody>
+  </table></div>
+<% } %>

@@ -1,0 +1,6 @@
+<% if (page > 1 || page * limit < total) { %>
+  <nav class="pagination" aria-label="Page navigation">
+    <% if (page > 1) { %><a href="<%= pageHref(page - 1) %>">Previous</a><% } %>
+    <% if (page * limit < total) { %><a href="<%= pageHref(page + 1) %>">Next</a><% } %>
+  </nav>
+<% } %>

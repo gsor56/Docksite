@@ -14,13 +14,17 @@ import information from './routes/information.js';
 import projects, { projectTokenApi } from './routes/projects.js';
 import account from './routes/account.js';
 import { projectDomainGateway } from './middleware/project-domains.js';
+import { createAdminApi } from './routes/admin-api.js';
 
 export function createPlatformApp({ localGateway = true } = {}) {
   const app = express();
+  app.disable('x-powered-by');
   app.set('json spaces', 2);
   app.set('trust proxy', config.TRUST_PROXY);
   if (config.PROJECTS_ENABLED) app.use(projectTokenApi);
   if (config.PROJECTS_ENABLED && !config.PROJECTS_DEMO) app.use(projectDomainGateway);
+  if (config.ADMIN_API_ENABLED && !config.ADMIN_API_PORT)
+    app.use(config.ADMIN_API_PREFIX, createAdminApi());
   if (localGateway) {
     const cms = createCmsApp();
     const shortener = createLinkApp();

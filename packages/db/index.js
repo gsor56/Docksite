@@ -28,6 +28,7 @@ export function migrate() {
   const versions = files(directory);
   if (config.PROJECTS_ENABLED)
     versions.push(...files(new URL('projects/', directory), 'projects/'));
+  if (config.ADMIN_API_ENABLED) versions.push(...files(new URL('admin/', directory), 'admin/'));
   const hasTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?");
   const installed = hasTable.get('schema_migrations')
     ? new Set(
@@ -85,7 +86,11 @@ export function requireSchema() {
     !db
       .prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'developer_approved_at'")
       .get() ||
-    (config.PROJECTS_ENABLED && (!projectsInstalled() || !accountsInstalled()))
+    (config.PROJECTS_ENABLED && (!projectsInstalled() || !accountsInstalled())) ||
+    (config.ADMIN_API_ENABLED &&
+      !db
+        .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admin_api_nonces'")
+        .get())
   ) {
     throw new Error('Database is not migrated. Run npm run migrate.');
   }

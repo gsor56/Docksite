@@ -1,0 +1,6 @@
+<%- include('partials/start') %>
+<section class="page-section stack">
+  <%- include('partials/audit-table') %>
+  <% if (audit.length === 100) { %><a href="/audit?before=<%= audit.at(-1).id %>">Older entries</a><% } %>
+</section>
+<%- include('partials/end') %>

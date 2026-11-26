@@ -1,0 +1,10 @@
+<div class="nav-primary">
+  <a class="nav-link" href="/">Dashboard</a>
+  <a class="nav-link" href="/projects">Projects</a>
+  <a class="nav-link" href="/users">Users</a>
+  <a class="nav-link" href="/audit">Audit log</a>
+</div>
+<form class="inline-form" method="post" action="/logout">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <button class="text-button">Log out</button>
+</form>

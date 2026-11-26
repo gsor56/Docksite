@@ -2,11 +2,13 @@ import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { z } from 'zod';
+import { adminPrefixPattern, adminSecretPattern } from '../utils/admin-protocol.js';
 
 export const rootPath = fileURLToPath(new URL('../../', import.meta.url));
 const testFlags = {
   PROJECTS_ENABLED: process.env.PROJECTS_ENABLED,
   PROJECTS_DEMO: process.env.PROJECTS_DEMO,
+  ADMIN_API_ENABLED: process.env.ADMIN_API_ENABLED,
 };
 dotenv.config({ path: resolve(rootPath, '.env'), quiet: true });
 
@@ -76,6 +78,11 @@ const schema = z.object({
   PROJECT_CHECK_INTERVAL_SECONDS: integer(300, 86400),
   CLOUDFLARE_DNS_ZONE_ID: z.union([z.literal(''), z.string().regex(/^[0-9a-f]{32}$/i)]).default(''),
   CLOUDFLARE_DNS_TOKEN: z.string().default(''),
+  ADMIN_API_ENABLED: flag(),
+  ADMIN_API_PREFIX: z.string().default(''),
+  ADMIN_API_SECRET: z.string().default(''),
+  ADMIN_API_PORT: z.coerce.number().int().min(0).max(65535).default(0),
+  ADMIN_API_IP_ALLOWLIST: z.string().default(''),
 });
 
 const parsed = schema.safeParse({
@@ -114,4 +121,14 @@ if (config.PROJECTS_DEMO) {
     REVIEW_EMAIL: '',
     CONTACT_EMAIL: '',
   });
+}
+if (config.ADMIN_API_ENABLED) {
+  if (!config.PROJECTS_ENABLED) throw new Error('The admin API requires managed projects.');
+  if (
+    !adminPrefixPattern.test(config.ADMIN_API_PREFIX) ||
+    !adminSecretPattern.test(config.ADMIN_API_SECRET)
+  )
+    throw new Error('Set a random ADMIN_API_PREFIX and ADMIN_API_SECRET. See docs/ADMIN.md.');
+  if ([config.PORT, config.CMS_PORT, config.LINK_PORT].includes(config.ADMIN_API_PORT))
+    throw new Error('ADMIN_API_PORT must be separate from the app ports.');
 }

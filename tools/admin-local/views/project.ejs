@@ -1,0 +1,40 @@
+<%- include('partials/start') %>
+<section class="page-section stack">
+  <p><a href="/projects">All projects</a></p>
+  <article class="card product-card stack">
+    <p class="metadata"><%= stateName(project.state) %> · <%= project.owner %></p>
+    <% if (project.description) { %><p class="prose"><%= project.description %></p><% } %>
+    <% if (project.repo_url) { %><p><a href="<%= project.repo_url %>" rel="noreferrer">GitHub repository</a></p><% } %>
+    <% if (project.tool_url) { %><p class="break"><a href="<%= project.tool_url %>" rel="noreferrer"><%= project.tool_url %></a></p><% } %>
+    <% if (project.hostname) { %><p class="metadata break"><%= project.hostname %> · <%= project.verified_at ? 'Verified ' + formatTime(project.verified_at) + ' UTC' : 'Verification pending' %></p><% } %>
+    <% if (project.check_error) { %><p class="alert"><%= project.check_error %></p><% } %>
+    <% if (project.dns_action) { %><p>DNS <%= project.dns_action %> pending.</p><% } %>
+    <% if (project.review_reason) { %><p><%= project.review_reason %></p><% } %>
+    <% if (project.open_reports) { %><p><%= project.open_reports %> open abuse reports</p><% } %>
+    <div class="btn-row">
+      <% for (const [action, label, available] of [['approve', 'Approve', project.state === 'submitted'], ['suspend', 'Suspend', ['approved','domain_chosen','live'].includes(project.state)], ['restore', 'Restore for verification', project.state === 'suspended']]) { %>
+        <% if (available) { %><form method="post" action="/projects/<%= project.id %>/<%= action %>">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-secondary"><%= label %></button>
+        </form><% } %>
+      <% } %>
+    </div>
+    <% if (!['archived','rejected'].includes(project.state)) { %><form class="stack" method="post" action="/projects/<%= project.id %>/reject">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="label">Rejection reason<input class="input" name="reason" required maxlength="500"></label>
+      <div><button class="btn btn-secondary">Reject</button></div>
+    </form><% } %>
+    <% if (project.state !== 'archived') { %><details>
+      <summary>Remove project</summary>
+      <form class="stack" method="post" action="/projects/<%= project.id %>/remove">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <p>This archives the listing and removes its Docksite DNS record.</p>
+        <label class="label">Operator password<input class="input" name="current_password" type="password" required maxlength="72" autocomplete="current-password"></label>
+        <div><button class="btn btn-secondary danger">Remove project</button></div>
+      </form>
+    </details><% } %>
+  </article>
+  <div class="section-heading"><h2>Audit trail</h2></div>
+  <%- include('partials/audit-table') %>
+</section>
+<%- include('partials/end') %>

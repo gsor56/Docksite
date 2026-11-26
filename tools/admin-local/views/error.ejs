@@ -1,0 +1,6 @@
+<%- include('partials/start') %>
+<section class="page-section stack">
+  <p class="alert"><%= message %></p>
+  <p><a href="<%= operator ? '/' : '/login' %>"><%= operator ? 'Back to dashboard' : 'Back to sign-in' %></a></p>
+</section>
+<%- include('partials/end') %>
