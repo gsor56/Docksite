@@ -6,6 +6,7 @@ import { parse, submissionSchema } from '@docksite/utils/validation';
 import { HttpError } from '@docksite/utils/http';
 import { submissionsByUser, submitProject } from '@docksite/db/repositories/submissions';
 import { canAccessCms } from '@docksite/auth/roles';
+import { config } from '@docksite/config';
 
 export function home(req, res) {
   res.render('home', {
@@ -38,6 +39,7 @@ export const buildPage = (req, res) =>
   res.render('build', { title: 'Submit your project', categories: categories() });
 export function submitIdea(req, res) {
   const data = parse(submissionSchema, req.body);
+  if (config.PROJECTS_ENABLED && data.project_url) return res.redirect(303, '/projects/submit');
   if (
     data.category_id &&
     !db.prepare('SELECT id FROM categories WHERE id = ?').get(data.category_id)

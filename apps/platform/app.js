@@ -12,11 +12,14 @@ import api from './routes/api.js';
 import seo from './routes/seo.js';
 import information from './routes/information.js';
 import projects, { projectTokenApi } from './routes/projects.js';
+import { projectDomainGateway } from './middleware/project-domains.js';
 
 export function createPlatformApp({ localGateway = true } = {}) {
   const app = express();
   app.set('json spaces', 2);
+  app.set('trust proxy', config.TRUST_PROXY);
   if (config.PROJECTS_ENABLED) app.use(projectTokenApi);
+  if (config.PROJECTS_ENABLED && !config.PROJECTS_DEMO) app.use(projectDomainGateway);
   if (localGateway) {
     const cms = createCmsApp();
     const shortener = createLinkApp();
@@ -25,7 +28,11 @@ export function createPlatformApp({ localGateway = true } = {}) {
     app.use('/t/:subdomain', (req, res, next) => {
       const tool = toolBySubdomain(req.params.subdomain);
       if (tool?.module_key === 'link-shortener') return shortener(req, res, next);
-      if (tool?.external_url) return res.redirect(302, tool.external_url);
+      if (tool?.external_url && (!tool.project_id || config.PROJECTS_DEMO)) {
+        if (tool.project_id)
+          res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+        return res.redirect(302, tool.external_url);
+      }
       req.unknownSubdomain = true;
       next();
     });

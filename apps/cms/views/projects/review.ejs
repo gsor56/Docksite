@@ -6,17 +6,20 @@
   <% for (const project of projects) { %>
     <article class="card stack">
       <h2><%= project.name %></h2>
+      <p class="metadata"><%= project.state.replaceAll('_', ' ') %></p>
       <p class="prose"><%= project.description %></p>
       <p class="break"><a href="<%= project.repo_url %>" rel="noreferrer">GitHub repository</a> · <a href="<%= project.tool_url %>" rel="noreferrer"><%= project.tool_url %></a></p>
       <% if (project.check_error) { %><p class="alert"><%= project.check_error %></p><% } %>
+      <% if (project.open_reports) { %><p><a href="<%= basePath %>/reports"><%= project.open_reports %> open abuse reports</a></p><% } %>
       <form class="stack" method="post" action="<%= basePath %>/projects/<%= project.id %>/review">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <label class="label">Review reason<input class="input" name="reason" maxlength="500"></label>
         <div class="btn-row">
           <% if (project.state === 'submitted') { %><button class="btn" name="action" value="approved">Approve</button><% } %>
           <% if (['live','approved','domain_chosen'].includes(project.state)) { %><button class="btn btn-secondary" name="action" value="suspended">Suspend</button><% } %>
-          <button class="btn btn-secondary" name="action" value="rejected">Reject</button>
-          <button class="btn btn-secondary" name="action" value="archived">Archive</button>
+          <% if (project.state === 'suspended') { %><button class="btn btn-secondary" name="action" value="restore">Restore for verification</button><% } %>
+          <% if (!['rejected','archived'].includes(project.state)) { %><button class="btn btn-secondary" name="action" value="rejected">Reject</button><% } %>
+          <% if (project.state !== 'archived') { %><button class="btn btn-secondary" name="action" value="archived">Archive</button><% } %>
         </div>
       </form>
     </article>

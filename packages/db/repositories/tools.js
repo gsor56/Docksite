@@ -1,5 +1,6 @@
-import { db, now } from '../index.js';
-import { toolUrl } from '@docksite/config/urls';
+import { db, now, projectsInstalled } from '../index.js';
+import { config } from '@docksite/config';
+import { platformUrl, toolUrl } from '@docksite/config/urls';
 import { recordActivity } from './activity.js';
 import { grantDeveloperAccess } from './users.js';
 import { assertExternalProject } from '@docksite/utils/project-urls';
@@ -24,14 +25,26 @@ function serialize(row, includeApproval = false) {
     featured: Boolean(row.featured),
     url: toolUrl(row),
   };
+  if (row.project_id && config.PROJECTS_ENABLED) {
+    tool.open_url = platformUrl('/projects/' + row.slug + '/open');
+    tool.report_url = platformUrl('/projects/' + row.slug + '/report');
+  }
   if (!includeApproval) delete tool.approved_url;
   return tool;
 }
+function publicListing() {
+  if (config.PROJECTS_ENABLED)
+    return `AND (t.project_id IS NULL OR EXISTS (
+      SELECT 1 FROM projects p JOIN users u ON u.id=p.owner_id
+      WHERE p.id=t.project_id AND p.state='live' AND u.is_active=1))`;
+  return projectsInstalled() ? 'AND t.project_id IS NULL' : '';
+}
+
 export const findTool = (slug, publishedOnly = true) =>
   serialize(
     db
       .prepare(
-        `SELECT * FROM tools WHERE slug = ? ${publishedOnly ? "AND status = 'published'" : ''}`,
+        `SELECT t.* FROM tools t WHERE slug = ? ${publishedOnly ? "AND status = 'published' " + publicListing() : ''}`,
       )
       .get(slug),
   );
@@ -39,7 +52,11 @@ export const toolById = (id) =>
   serialize(db.prepare('SELECT * FROM tools WHERE id = ?').get(id), true);
 export const toolBySubdomain = (subdomain) =>
   serialize(
-    db.prepare("SELECT * FROM tools WHERE subdomain = ? AND status = 'published'").get(subdomain),
+    db
+      .prepare(
+        "SELECT t.* FROM tools t WHERE subdomain = ? AND status = 'published' " + publicListing(),
+      )
+      .get(subdomain),
   );
 export const linkTool = () =>
   serialize(
@@ -83,7 +100,7 @@ export function listTools({
     params.push(tag);
   }
   if (featured) where.push('t.featured = 1');
-  const from = `FROM tools t LEFT JOIN categories c ON c.id = t.category_id WHERE ${where.join(' AND ')}`;
+  const from = `FROM tools t LEFT JOIN categories c ON c.id = t.category_id WHERE ${where.join(' AND ')} ${publicListing()}`;
   const total = db.prepare(`SELECT COUNT(*) AS count ${from}`).get(...params).count;
   const orders = {
     newest: 't.published_at DESC, t.id DESC',
@@ -103,6 +120,8 @@ export function saveTool(data, actor, id = null) {
     .transaction(() => {
       const existing = id ? toolById(id) : null;
       if (id && !existing) throw Object.assign(new Error('Tool not found.'), { status: 404 });
+      if (existing?.project_id)
+        throw new HttpError(409, 'Manage this listing in its project workspace.');
       const contributor = actor.role === 'contributor';
       if (
         !['owner', 'admin', 'contributor'].includes(actor.role) ||
@@ -111,6 +130,21 @@ export function saveTool(data, actor, id = null) {
       )
         throw new HttpError(403, 'Access denied.');
 
+      if (
+        projectsInstalled() &&
+        (db.prepare('SELECT 1 FROM projects WHERE slug=?').get(data.slug) ||
+          db
+            .prepare("SELECT 1 FROM project_domains WHERE type='subdomain' AND hostname=?")
+            .get(data.subdomain + '.' + config.PROJECT_DOMAIN_SUFFIX))
+      )
+        throw new HttpError(409, 'This listing name or address is reserved for a managed project.');
+      if (
+        config.PROJECTS_ENABLED &&
+        contributor &&
+        data.external_url &&
+        data.external_url !== existing?.external_url
+      )
+        throw new HttpError(409, 'Submit a new project in the project workspace.');
       assertExternalProject(data.external_url);
       if (data.module_key && data.external_url)
         throw Object.assign(new Error('Choose a local module or an external project URL.'), {

@@ -70,22 +70,30 @@ export function release(req, res) {
     '/changelog/' + entry.slug,
   );
 }
-export const reportForm = (req, res) =>
+export function reportForm(req, res) {
+  const resource = res.locals.reportProject;
   res.render('information/report', {
     title: 'Report abuse',
-    description: 'Store a private report for manual staff review.',
-    canonical: platformUrl('/report-abuse'),
+    description: resource
+      ? 'Report a concern about ' + resource.name + '.'
+      : 'Send a private report for staff review.',
+    canonical: resource ? null : platformUrl('/report-abuse'),
+    reportProject: resource,
     submitted: false,
   });
+}
 export function report(req, res) {
-  insertReport(parse(reportSchema, req.body));
+  const project = res.locals.reportProject;
+  const input = project ? { ...req.body, resource_url: project.url } : req.body;
+  insertReport({ ...parse(reportSchema, input), project_id: project?.project_id });
   res
     .status(201)
     .set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, follow' })
     .render('information/report', {
       title: 'Report received',
       description: 'Your report has been stored for staff review.',
-      canonical: platformUrl('/report-abuse'),
+      canonical: project ? null : platformUrl('/report-abuse'),
+      reportProject: project,
       noindex: true,
       submitted: true,
     });

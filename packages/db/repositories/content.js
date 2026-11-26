@@ -54,19 +54,28 @@ export function removeRelease(id, actor) {
   })();
 }
 export function insertReport(data) {
+  const values = [
+    data.resource_url,
+    data.reason,
+    data.description,
+    data.reporter_email || null,
+    now(),
+    now(),
+  ];
+  if (data.project_id)
+    return Number(
+      db
+        .prepare(
+          'INSERT INTO abuse_reports (resource_url,reason,description,reporter_email,created_at,updated_at,project_id) VALUES (?,?,?,?,?,?,?)',
+        )
+        .run(...values, data.project_id).lastInsertRowid,
+    );
   return Number(
     db
       .prepare(
         'INSERT INTO abuse_reports (resource_url,reason,description,reporter_email,created_at,updated_at) VALUES (?,?,?,?,?,?)',
       )
-      .run(
-        data.resource_url,
-        data.reason,
-        data.description,
-        data.reporter_email || null,
-        now(),
-        now(),
-      ).lastInsertRowid,
+      .run(...values).lastInsertRowid,
   );
 }
 export const reportsList = () =>

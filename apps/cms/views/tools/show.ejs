@@ -16,6 +16,10 @@
 <p class="muted">Approved. Edit the landing page or publish it to the directory.</p>
 <% } %>
 <div class="row">
+<% if (tool.project_id) { %>
+<% if (projectsEnabled && tool.owner_id === user.id) { %><a class="btn" href="<%= basePath %>/projects/<%= tool.project_id %>">Open project workspace</a><% } %>
+<% if (tool.status === 'published') { %><a href="<%= platformUrl('/tools/' + tool.slug) %>">Public page</a><% } %>
+<% } else { %>
 <a class="btn" href="<%= basePath %>/tools/<%= tool.id %>/edit">Edit landing page</a>
 <% if (['draft','archived'].includes(tool.status) && tool.approved_url && tool.approved_url === tool.external_url) { %>
 <form method="post" action="<%= basePath %>/tools/<%= tool.id %>/publish">
@@ -37,6 +41,7 @@
 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 <button class="btn btn-secondary danger">Delete</button>
 </form>
+<% } %>
 </div>
 <div class="page-end"></div>
 <%- include('partials/footer') %>

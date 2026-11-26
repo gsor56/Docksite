@@ -20,7 +20,7 @@ export function toolAliasUrl(tool) {
   return platformUrl(`/t/${encodeURIComponent(tool.subdomain)}`);
 }
 export const toolUrl = (tool) =>
-  (config.URL_MODE === 'path' && tool.external_url) || toolAliasUrl(tool);
+  tool.listed_url || (config.URL_MODE === 'path' && tool.external_url) || toolAliasUrl(tool);
 
 export function scopedUrl(scope, basePath, path = '/') {
   if (basePath) return platformUrl(`${basePath}${path === '/' ? '' : path}`);

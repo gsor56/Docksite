@@ -6,7 +6,13 @@ import { formLimit } from '@docksite/auth/rate-limit';
 import { HttpError } from '@docksite/utils/http';
 import { idSchema, parse } from '@docksite/utils/validation';
 import { projectInput } from '@docksite/utils/project-input';
-import { createProjectChecks, validateRepository } from '@docksite/utils/project-network';
+import { validateRepository } from '@docksite/utils/project-network';
+import {
+  archiveOwnedProject,
+  reconcileProjectDns,
+  restoreProject,
+  verifyAndPublish,
+} from '@docksite/utils/project-publishing';
 import {
   approveProject,
   chooseProjectDomain,
@@ -20,11 +26,9 @@ import {
   reviewProject,
   reviewQueue,
   tokenHistory,
-  verifySelection,
 } from '@docksite/db/repositories/projects';
 
 const router = Router();
-const checkDomain = createProjectChecks({ demo: config.PROJECTS_DEMO });
 const writeLimit = formLimit(15);
 const projectId = (req) => parse(idSchema, req.params.id);
 const route = (res, id) => res.locals.basePath + '/projects' + (id ? '/' + id : '');
@@ -35,20 +39,22 @@ router.get('/projects', (req, res) =>
 router.get('/projects/review', requireRoles('owner'), (req, res) =>
   res.render('projects/review', { title: 'Review projects', projects: reviewQueue() }),
 );
-router.post('/projects/:id/review', requireRoles('owner'), writeLimit, (req, res) => {
+router.post('/projects/:id/review', requireRoles('owner'), writeLimit, async (req, res) => {
   const { action, reason } = parse(
     z.object({
-      action: z.enum(['approved', 'rejected', 'suspended', 'archived']),
+      action: z.enum(['approved', 'rejected', 'suspended', 'archived', 'restore']),
       reason: z.string().trim().max(500).default(''),
     }),
     req.body,
   );
   const id = projectId(req);
   if (action === 'approved') approveProject(id, req.user);
+  else if (action === 'restore') restoreProject(id, req.user);
   else {
     if (action === 'rejected' && !reason)
       throw new HttpError(422, 'Enter a reason for rejecting this project.');
     reviewProject(id, req.user, action, reason);
+    await reconcileProjectDns(id);
   }
   req.session.flash = 'Project review saved.';
   res.redirect(route(res) + '/review');
@@ -80,13 +86,9 @@ router.post('/projects/:id/domain', writeLimit, (req, res) => {
 });
 router.post('/projects/:id/verify', writeLimit, async (req, res) => {
   const id = projectId(req);
-  const project = ownedProject(id, req.user);
-  const domain = domainFor(id);
-  if (project.state !== 'domain_chosen' || !domain)
-    throw new HttpError(409, 'Choose a domain before verifying it.');
-  await checkDomain(project, domain);
-  verifySelection(id, req.user, project, domain);
-  req.session.flash = 'Domain verified.';
+  const project = await verifyAndPublish(id, req.user);
+  req.session.flash =
+    project.state === 'live' ? 'Project published.' : 'DNS activation is pending.';
   res.redirect(route(res, id));
 });
 router.post('/projects/:id/edit', writeLimit, async (req, res) => {
@@ -95,8 +97,14 @@ router.post('/projects/:id/edit', writeLimit, async (req, res) => {
   const input = projectInput(req.body);
   if (input.repo_url !== project.repo_url) await validateRepository(input.repo_url);
   editProject(id, req.user, input, req.body.change_domain === 'on');
+  await reconcileProjectDns(id);
   req.session.flash = 'Project saved.';
   res.redirect(route(res, id));
+});
+router.post('/projects/:id/archive', writeLimit, async (req, res) => {
+  await archiveOwnedProject(projectId(req), req.user);
+  req.session.flash = 'Project archived.';
+  res.redirect(route(res));
 });
 router.post('/projects/:id/token', writeLimit, (req, res) => {
   const id = projectId(req);

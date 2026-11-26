@@ -373,8 +373,10 @@ export function projectReports(id) {
 export const reviewQueue = () =>
   db
     .prepare(
-      `SELECT p.*, d.hostname, d.checked_at, d.check_error
+      `SELECT p.*, d.hostname, d.checked_at, d.check_error,
+      (SELECT COUNT(*) FROM abuse_reports r WHERE r.project_id=p.id AND r.status IN ('open','in-review')) AS open_reports
   FROM projects p LEFT JOIN project_domains d ON d.project_id=p.id
-  WHERE p.state='submitted' OR d.check_error IS NOT NULL ORDER BY p.updated_at DESC LIMIT 100`,
+  WHERE p.state IN ('submitted','suspended') OR d.check_error IS NOT NULL OR open_reports>0
+  ORDER BY p.updated_at DESC LIMIT 100`,
     )
     .all();

@@ -1,5 +1,6 @@
 import { db, now } from '@docksite/db';
-import { toolAliasUrl } from '@docksite/config/urls';
+import { config } from '@docksite/config';
+import { platformUrl, toolAliasUrl, toolUrl } from '@docksite/config/urls';
 import { allTools, toolById, saveTool } from '@docksite/db/repositories/tools';
 import { categories, tags } from '@docksite/db/repositories/taxonomy';
 import { recordActivity } from '@docksite/db/repositories/activity';
@@ -14,25 +15,36 @@ function accessibleTool(req) {
     throw new HttpError(403, 'Access denied.');
   return tool;
 }
+function editableTool(req) {
+  const tool = accessibleTool(req);
+  if (tool.project_id) throw new HttpError(409, 'Manage this listing in its project workspace.');
+  return tool;
+}
 export const index = (req, res) =>
   res.render('tools/index', { title: 'Tools', tools: allTools(req.user) });
 export const createPage = (req, res) =>
-  res.render('tools/form', {
-    title: 'Create tool',
-    tool: null,
-    categories: categories(),
-    tags: tags(),
-  });
+  config.PROJECTS_ENABLED && req.user.role === 'contributor'
+    ? res.redirect(platformUrl('/projects/submit'))
+    : res.render('tools/form', {
+        title: 'Create tool',
+        tool: null,
+        categories: categories(),
+        tags: tags(),
+      });
 export const editPage = (req, res) =>
   res.render('tools/form', {
     title: 'Edit tool',
-    tool: accessibleTool(req),
+    tool: editableTool(req),
     categories: categories(),
     tags: tags(),
   });
 export function detail(req, res) {
   const tool = accessibleTool(req);
-  res.render('tools/show', { title: 'Tool detail', tool, toolAddress: toolAliasUrl(tool) });
+  res.render('tools/show', {
+    title: 'Tool detail',
+    tool,
+    toolAddress: tool.project_id ? toolUrl(tool) : toolAliasUrl(tool),
+  });
 }
 
 function writeListing(data, actor, id) {
@@ -57,7 +69,7 @@ export const update = (req, res) =>
 export function publish(req, res) {
   const id = db
     .transaction(() => {
-      const tool = accessibleTool(req);
+      const tool = editableTool(req);
       return writeListing(
         { ...tool, tags: tool.tags.map((tag) => tag.id), status: 'published' },
         req.user,
@@ -70,7 +82,7 @@ export function publish(req, res) {
 }
 export function archive(req, res) {
   db.transaction(() => {
-    const tool = accessibleTool(req);
+    const tool = editableTool(req);
     db.prepare("UPDATE tools SET status='archived',featured=0,updated_at=? WHERE id=?").run(
       now(),
       tool.id,
@@ -83,7 +95,7 @@ export function archive(req, res) {
 }
 export function remove(req, res) {
   db.transaction(() => {
-    const tool = accessibleTool(req);
+    const tool = editableTool(req);
     withdrawToolSubmission(tool.id);
     db.prepare('DELETE FROM tools WHERE id = ?').run(tool.id);
     recordActivity(req.user.id, 'tool.delete', 'tool', tool.id);

@@ -3,10 +3,12 @@
 <%- include('partials/page-header', { heading: tool.name, subline: tool.tagline, catalogHeader: true }) %>
 <section class="page-section tool-detail-layout" data-reveal>
   <div class="tool-description">
-    <a class="tool-address" href="<%= tool.url %>"><%= new URL(tool.url).host %><%= new URL(tool.url).pathname === '/' ? '' : new URL(tool.url).pathname %></a>
+    <a class="tool-address" href="<%= tool.open_url || tool.url %>"><%= new URL(tool.url).host %><%= new URL(tool.url).pathname === '/' ? '' : new URL(tool.url).pathname %></a>
     <div class="prose"><%= tool.description %></div>
     <div class="tags"><% if (tool.category) { %><a class="tag" href="/categories/<%= tool.category.slug %>"><%= tool.category.name %></a><% } %><% for (const tag of tool.tags) { %><a class="tag" href="/tools?tag=<%= tag.slug %>"><%= tag.name %></a><% } %></div>
-    <p class="tool-detail-action"><a class="btn" href="<%= tool.url %>">Open <%= tool.name %></a></p>
+    <p class="tool-detail-action"><a class="btn" href="<%= tool.open_url || tool.url %>">Open <%= tool.name %></a></p>
+    <% if (tool.report_url) { %><p><a href="<%= tool.report_url %>">Report this project</a></p><% } %>
+    <% if (tool.project_id) { %><p><a href="<%= tool.repository_url %>" rel="noreferrer">Source on GitHub</a></p><% } %>
   </div>
   <aside class="card info-card product-card"><h2>At a glance</h2><dl class="info-list">
     <div><dt>Category</dt><dd><% if (tool.category) { %><a href="/categories/<%= tool.category.slug %>"><%= tool.category.name %></a><% } else { %>Uncategorized<% } %></dd></div>

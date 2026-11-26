@@ -147,12 +147,80 @@ test('managed projects require owner review, valid domains and scoped tokens', a
   assert.equal((await report(project.id, token)).status, 401);
   assert.equal((await report(project.id, rotated)).status, 200);
   assert.equal((await workspace.post(path + '/verify', {}, path)).status, 302);
-  assert(repository.domainFor(project.id).verified_at);
+  const domain = repository.domainFor(project.id);
+  assert(domain.verified_at);
+  assert.match(domain.dns_record_id, /^mock-/);
+  assert.equal(repository.projectById(project.id).state, 'live');
+  const landing = await developer.request('/tools/demo-links');
+  assert.equal(landing.status, 200);
+  assert.match(await landing.text(), /Report this project/);
+  const open = await developer.request('/projects/demo-links/open');
+  assert.equal(open.headers.get('location'), platform + '/t/demo-links');
+  assert.equal(
+    (await developer.request('/t/demo-links')).headers.get('location'),
+    submission.tool_url,
+  );
+  assert.equal((await workspace.post(path + '/archive', {}, path)).status, 302);
+  assert.equal(repository.domainFor(project.id), undefined);
+  assert.equal((await developer.request('/tools/demo-links')).status, 404);
+});
+
+test('publication pins its destination and records private reports, health checks and DNS cleanup', async () => {
+  const input = { ...submission, name: 'Demo maps' };
+  assert.equal((await developer.post('/projects/submit', input)).status, 302);
+  const project = repository.projectBySlug('demo-maps');
+  const path = '/projects/' + project.id;
+  assert.equal((await owner.post(path + '/review', { action: 'approved' })).status, 302);
+  const workspace = new Client(cms);
+  await workspace.post('/login', { email: 'project-developer@example.com', password });
+  const select = () =>
+    workspace.post(path + '/domain', { type: 'subdomain', address: 'demo-maps' }, path);
+  assert.equal((await select()).status, 200);
+  assert.equal((await workspace.post(path + '/verify', {}, path)).status, 302);
+  assert.equal((await developer.request('/tools/demo-maps')).status, 200);
+  assert.equal((await developer.request('/projects/demo-maps/open')).status, 302);
+  const reportPath = '/projects/demo-maps/report';
+  assert.equal(
+    (
+      await outsider.post(
+        reportPath,
+        {
+          resource_url: 'https://example.org/wrong',
+          reporter_email: 'reporter@example.com',
+          reason: 'other',
+          description: 'This is a private example abuse report.',
+        },
+        reportPath,
+      )
+    ).status,
+    201,
+  );
+  const report = db.prepare('SELECT * FROM abuse_reports WHERE project_id=?').get(project.id);
+  assert.equal(report.resource_url, platform + '/t/demo-maps');
+  const reports = repository.projectReports(project.id);
+  assert.equal(reports.views, 1);
+  assert.equal(reports.clicks, 1);
+  assert.equal(reports.abuse[0].id, report.id);
+  assert(!JSON.stringify(reports).includes('reporter@example.com'));
+  const { checkLiveProject } = await import('@docksite/utils/project-publishing');
+  await checkLiveProject(project.id, async () => {
+    throw new Error('Network unavailable');
+  });
+  assert.equal(repository.projectById(project.id).state, 'live');
+  const review = repository.reviewQueue().find(({ id }) => id === project.id);
+  assert(review.check_error);
+  assert.equal(review.open_reports, 1);
+  assert.equal((await owner.post(path + '/review', { action: 'suspended' })).status, 302);
+  assert.equal(repository.domainFor(project.id).dns_record_id, null);
+  assert.equal((await developer.request('/projects/demo-maps/open')).status, 404);
+  assert.equal((await owner.post(path + '/review', { action: 'restore' })).status, 302);
+  assert.equal(repository.projectById(project.id).state, 'domain_chosen');
+  assert.equal((await workspace.post(path + '/verify', {}, path)).status, 302);
   assert.equal(
     (
       await workspace.post(
         path + '/edit',
-        { ...submission, tool_url: 'https://example.com/changed' },
+        { ...input, tool_url: 'https://example.com/changed' },
         path,
       )
     ).status,
@@ -160,6 +228,98 @@ test('managed projects require owner review, valid domains and scoped tokens', a
   );
   assert.equal(repository.projectById(project.id).state, 'submitted');
   assert.equal(repository.projectById(project.id).approved_tool_url, null);
-  assert.equal((await report(project.id, rotated)).status, 401);
+  assert.equal(repository.domainFor(project.id).dns_record_id, null);
   assert.equal((await outsider.request('/projects')).status, 200);
+});
+
+test('verification requires HTTPS, an ownership file and custom DNS proof', async () => {
+  const { createProjectChecks, publicAddress, siteResponse } =
+    await import('@docksite/utils/project-network');
+  assert.equal(publicAddress('127.0.0.1'), false);
+  assert.equal(publicAddress('::ffff:192.168.0.5'), false);
+  assert.equal(publicAddress('2001:4860:4860::8888'), true);
+  const project = { approved_tool_url: 'https://tool.example.com/demo' };
+  const domain = {
+    type: 'custom',
+    hostname: 'tool.example.com',
+    verification_token: 'example-txt',
+    ownership_value: 'example-proof',
+  };
+  let proof = domain.ownership_value;
+  let txt = [['example-', 'txt']];
+  const paths = [];
+  const verify = createProjectChecks({
+    resolveTxt: async (host) => {
+      assert.equal(host, '_docksite.tool.example.com');
+      return txt;
+    },
+    request: async (url) => {
+      paths.push(url.pathname);
+      return { status: 200, body: proof };
+    },
+  });
+  await verify(project, domain);
+  assert.deepEqual(paths, ['/.well-known/docksite.txt', '/demo']);
+  proof = 'changed';
+  await assert.rejects(verify(project, domain), /ownership file/);
+  txt = [];
+  await assert.rejects(verify(project, domain), /TXT record/);
+  for (const destination of ['https://elsewhere.example.net', 'http://tool.example.com'])
+    await assert.rejects(
+      siteResponse(project.approved_tool_url, {
+        request: async () => ({ status: 302, location: destination }),
+      }),
+      /registered domain|HTTPS/,
+    );
+});
+
+test('managed DNS adapter rejects collisions and only removes its own records', async () => {
+  const { cloudflareDnsProvider } = await import('@docksite/utils/dns-provider');
+  const domain = {
+    project_id: 7,
+    type: 'subdomain',
+    hostname: 'demo.ds.tech',
+    target: 'redirect.example.com',
+  };
+  const owned = {
+    id: 'a'.repeat(32),
+    name: domain.hostname,
+    type: 'CNAME',
+    content: domain.target,
+    comment: 'docksite-project:7',
+  };
+  const foreign = { ...owned, id: 'b'.repeat(32), comment: 'another record' };
+  let records = [foreign];
+  const removed = [];
+  const provider = cloudflareDnsProvider({
+    suffix: 'ds.tech',
+    target: domain.target,
+    zoneId: '1'.repeat(32),
+    token: 'example',
+    request: async (url, options) => {
+      const path = new URL(url).pathname;
+      let result = { name: 'ds.tech' };
+      if (path.endsWith('/dns_records')) {
+        if (options.method === 'POST') {
+          assert.equal(JSON.parse(options.body).comment, owned.comment);
+          records.push(owned);
+          result = owned;
+        } else result = records;
+      }
+      if (options.method === 'DELETE') {
+        const id = path.split('/').at(-1);
+        removed.push(id);
+        records = records.filter((record) => record.id !== id);
+      }
+      return { ok: true, json: async () => ({ success: true, result }) };
+    },
+  });
+  await assert.rejects(provider.ensure(domain), /Another DNS record/);
+  records = [];
+  assert.equal(await provider.ensure(domain), owned.id);
+  assert.equal(await provider.ensure(domain), owned.id);
+  records.push(foreign);
+  await provider.remove(domain);
+  assert.deepEqual(removed, [owned.id]);
+  assert.deepEqual(records, [foreign]);
 });

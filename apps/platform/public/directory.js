@@ -69,7 +69,7 @@ if (form) {
         const bottom = element('div', '', 'tool-card-bottom');
         const address = new URL(tool.url);
         const open = element('a', 'Open tool ', 'tool-open');
-        open.href = tool.url;
+        open.href = tool.open_url || tool.url;
         open.append(icon());
         bottom.append(
           element(

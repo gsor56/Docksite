@@ -212,7 +212,8 @@ export function informationPages() {
     ]),
     '/terms': draft('Terms', 'Plain-language terms for review before public launch.', [
       section('Service scope', [
-        'Docksite connects independently identifiable tools and services. The directory, accounts, CMS and URL shortener are the current implementation. External projects are operated independently. No paid plans or payment processing are offered here.',
+        'Docksite provides a tool directory and a project workspace. Developers host their own tools. Docksite lists and links to third-party tools and does not host or review their code or content.',
+        'A Docksite subdomain is for its approved listing only. Changing the destination requires a new review. Docksite can suspend a listing or remove its subdomain if it no longer points to the approved tool. Use the report form on the project page to flag abuse.',
       ]),
       section('Your account', [
         'Use accurate account information, keep credentials private and take responsibility for activity under your account. Do not impersonate others or attempt to acquire staff permissions. Final age and eligibility rules remain undecided.',

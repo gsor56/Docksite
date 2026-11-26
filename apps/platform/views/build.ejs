@@ -3,15 +3,16 @@
 <div class="form-page">
   <%- include('partials/page-header', { heading: 'Submit your project', subline: 'Request publication for a working tool. Approval opens the CMS so you can edit and publish it.', catalogHeader: true }) %>
   <section class="page-section" data-reveal>
-    <% if (projectsEnabled) { %><p><a href="/projects/submit">Submit a project for a Docksite or custom domain</a></p><% } %>
     <% if (!user) { %>
       <div class="empty-state product-card"><%- include('partials/dock-mark') %><div class="empty-state-copy"><p><a href="/login">Login</a> or <a href="/register">register</a> to submit a project.</p><a class="btn" href="/login">Login</a></div></div>
     <% } else { %>
+      <% if (projectsEnabled) { %><p><a class="btn" href="/projects/submit">Submit a working project</a></p><% } %>
       <form class="card stack product-card" method="post" action="/build">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <% if (projectsEnabled) { %><h2>Suggest a tool</h2><% } %>
         <label class="label">Title<input class="input" name="title" required minlength="3" maxlength="120"></label>
         <label class="label">Description<textarea class="input" name="idea" required minlength="20" maxlength="5000"></textarea></label>
-        <label class="label">Project URL<input class="input" type="url" name="project_url" maxlength="4096"><span class="muted">A real working project URL. Leave blank to submit an idea only.</span></label>
+        <% if (!projectsEnabled) { %><label class="label">Project URL<input class="input" type="url" name="project_url" maxlength="4096"><span class="muted">A real working project URL. Leave blank to submit an idea only.</span></label><% } %>
         <label class="label">Repository URL (optional)<input class="input" type="url" name="repository_url" maxlength="4096"></label>
         <label class="label">Category<select class="input" name="category_id"><option value="">Uncategorized</option><% for (const category of categories) { %><option value="<%= category.id %>"><%= category.name %></option><% } %></select></label>
         <button class="btn">Submit for review</button>

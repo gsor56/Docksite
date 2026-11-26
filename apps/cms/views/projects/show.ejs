@@ -40,11 +40,13 @@
       <p>Put this line in <code>/.well-known/docksite.txt</code> on the approved tool host.</p>
       <code class="break"><%= domain.ownership_value %></code>
       <p><%= domain.verified_at ? 'Verified ' + date(domain.verified_at) : 'Verification pending' %></p>
+      <% if (domain.dns_action === 'publish') { %><p>DNS activation is pending.</p><% } %>
+      <% if (domain.dns_action === 'remove') { %><p>DNS removal is pending.</p><% } %>
       <% if (domain.check_error) { %><p><%= domain.check_error %></p><% } %>
       <% if (project.state === 'domain_chosen') { %>
         <form method="post" action="<%= projectPath %>/verify">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn">Verify domain</button>
+          <button class="btn">Verify and publish</button>
         </form>
       <% } %>
     </div>
@@ -69,6 +71,10 @@
       <% if (domain && project.state !== 'suspended') { %><label class="check-label"><input type="checkbox" name="change_domain">Request a different domain</label><% } %>
       <p class="muted">A change to the tool URL or domain goes back to owner review.</p>
       <button class="btn">Save listing</button>
+    </form>
+    <form method="post" action="<%= projectPath %>/archive" data-confirm="Archive this project and remove its public listing?">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-secondary danger">Archive project</button>
     </form>
   <% } %>
 </section>
