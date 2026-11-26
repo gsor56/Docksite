@@ -124,7 +124,7 @@ node scripts/prune-github-cache.js
 node scripts/prune-github-cache.js --apply
 ```
 
-The Windows task named **Docksite GitHub cache cleanup** runs the second command weekly while the local account is available. The first command previews the count. Keep SQLite data, uploads and migration backups in private storage.
+The first command previews the count. Run the second manually when you want to prune the verified copies. Keep SQLite data, uploads and migration backups in private storage.
 
 ## Repository and docs
 
@@ -138,6 +138,7 @@ apps/platform, apps/cms and apps/tools/link-shortener contain the apps. packages
 - [Page inventory](docs/PAGES.md)
 - [Handoff](docs/HANDOFF.md)
 - [Launch checklist](docs/LAUNCH-CHECKLIST.md)
+- [Operator launch steps](docs/LAUNCH_CHECKLIST.md)
 - [Project publishing guide](docs/PUBLISH_A_PROJECT.md)
 - [Project lifecycle](docs/PROJECT_LIFECYCLE.md)
 - [Admin setup](docs/ADMIN.md)

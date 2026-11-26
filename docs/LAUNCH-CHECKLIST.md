@@ -2,6 +2,8 @@
 
 These are the open checks for public launch. A page can exist while its feature is still in development.
 
+For environment setup, a throwaway Cloudflare test and rollback, use the [operator launch steps](LAUNCH_CHECKLIST.md).
+
 ## Operator and policies
 
 - [ ] Identify the actual legal operator without inventing a company, address or registration.

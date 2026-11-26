@@ -2,6 +2,12 @@
 
 This records local implementation work, not public product releases. Public release notes are CMS-managed database records visible at /changelog only after publication. No historical releases are fabricated.
 
+## 2026-11-27
+
+- Enabled isolated HTTPS demos with mock DNS, email suppression and noindex.
+- Made application session cookies host-only and replaced CLI TOTP output with a private enrollment QR image.
+- Documented environment settings, operator launch and rollback. Removed the local cache cleanup schedule with operator approval.
+
 ## 2026-11-26
 
 - Added optional managed project submissions, verified domains, scoped reports tokens, publication and DNS reconciliation in the existing CMS.

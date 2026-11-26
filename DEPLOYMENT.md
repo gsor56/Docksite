@@ -72,6 +72,8 @@ The Host foundation handles cms and known published tools. Unknown/unpublished t
 
 Keep the project and admin flags off on an existing host until the upgraded release is ready. `PROJECTS_ENABLED=true` enables managed publishing and account controls. Before offering `*.ds.tech`, verify that the host supports routing those hostnames with TLS and preserves the request Host. Configure the managed zone and a stable Docksite redirect ingress separately from the temporary Bot-Hosting hostname. Use demo mode to rehearse the lifecycle locally. [Project lifecycle](docs/PROJECT_LIFECYCLE.md)
 
+An authorized HTTPS demo can run with `PROJECTS_DEMO=true` and a fresh `PROJECTS_DEMO_DATA_DIR`. Use independent session and signing keys. Demo startup rejects overlapping database or upload paths. For an upgrade from parent-domain cookies, rotate the old public session key at rollout and expect a fresh sign-in on each hostname. [Operator launch steps](docs/LAUNCH_CHECKLIST.md)
+
 `ADMIN_API_ENABLED=true` requires a dedicated signing key and prefix. Prefer the private `ADMIN_API_PORT` loopback listener reached through SSH where the host permits it. If only the public proxy port is available, configure the HTTPS API with a trusted ingress and operator IP allowlist. The local panel runs on the operator’s computer. [Admin deployment and threat model](docs/ADMIN.md)
 
 ## Switch to the owned .tech domain later
