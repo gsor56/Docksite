@@ -68,6 +68,12 @@ Only when DNS/certificate/proxy capabilities are verified, create the appropriat
 
 The Host foundation handles cms and known published tools. Unknown/unpublished tool hosts return 404. The URL shortener is the only implemented internal module; approved external project hosts/path bridges redirect to their real URL. Do not imply wildcard DNS is currently configured.
 
+## Optional managed projects and admin
+
+Keep the project and admin flags off on an existing host until the upgraded release is ready. `PROJECTS_ENABLED=true` enables managed publishing and account controls. Before offering `*.ds.tech`, verify that the host supports routing those hostnames with TLS and preserves the request Host. Configure the managed zone and a stable Docksite redirect ingress separately from the temporary Bot-Hosting hostname. Use demo mode to rehearse the lifecycle locally. [Project lifecycle](docs/PROJECT_LIFECYCLE.md)
+
+`ADMIN_API_ENABLED=true` requires a dedicated signing key and prefix. Prefer the private `ADMIN_API_PORT` loopback listener reached through SSH where the host permits it. If only the public proxy port is available, configure the HTTPS API with a trusted ingress and operator IP allowlist. The local panel runs on the operator’s computer. [Admin deployment and threat model](docs/ADMIN.md)
+
 ## Switch to the owned .tech domain later
 
 After authorization, configure actual DNS/certificates/proxy and update BASE_DOMAIN, URL_SCHEME and URL_MODE as needed. Restart all processes and verify generated canonicals, Open Graph/JSON-LD URLs, sitemap, cookies, CMS review links and short links.

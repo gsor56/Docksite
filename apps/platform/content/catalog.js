@@ -204,7 +204,9 @@ export function informationPages() {
       section(
         'Requests and launch review',
         [
-          'No self-service account deletion or data export exists. Use the available privacy contact below if configured. Operator identity, lawful basis, age rules, hosting/processors and final retention choices require review before public launch.',
+          config.PROJECTS_ENABLED
+            ? 'Account settings contains your JSON export and the account deletion form. Export includes your profile, sessions, projects, listings, submissions, short links and upload metadata. Policy and backup retention choices still require review before public launch.'
+            : 'Use the configured privacy contact to request account data or erasure. Operator identity, age rules, hosting and retention choices require review before public launch.',
         ],
         [],
         privacyLinks,
@@ -285,7 +287,9 @@ export function informationPages() {
           'From My links, you can disable or delete your own short links. Delete stops public redirects but retains the record, destination and reserved alias. Existing analytics are not immediately erased.',
         ]),
         section('Accounts and other records', [
-          'There is no self-service account deletion or full data-export feature. Staff can deactivate accounts. Foreign-key relationships protect related data, so full deletion requires an operator-reviewed process.',
+          config.PROJECTS_ENABLED
+            ? 'Open Account settings to download your data or close your account. Deletion requires your password and typed confirmation. It revokes sessions and project tokens, archives projects, removes managed DNS and strips identifying fields from records held for audit and address reservation.'
+            : 'Staff can deactivate accounts. Submit an erasure request through the privacy contact where configured.',
           'Authorized CMS users can delete media they are allowed to manage; this removes the file and database record. Expired files are removed when cleanup is run.',
         ]),
         section(
@@ -597,10 +601,15 @@ export const helpArticles = {
     section(
       'Prepare',
       [
-        'Sign in, open the submission form and provide a title and useful description. Include the real project URL and optional repository URL. A blank project URL submits an idea only.',
+        config.PROJECTS_ENABLED
+          ? 'Sign in, choose Submit a working project, and include a public GitHub repository and the HTTPS address of your tool. Follow the publishing guide for domain verification.'
+          : 'Sign in, open the submission form and provide a title and useful description. Include the real project URL and optional repository URL. A blank project URL submits an idea only.',
       ],
       [],
-      [link('Submit a project', '/build')],
+      [
+        link('Submit a project', '/build'),
+        ...(config.PROJECTS_ENABLED ? [link('Publishing guide', '/docs/publish-project')] : []),
+      ],
     ),
     section('Review', [
       'The owner reviews the submission privately. Check your dashboard for the decision. An approved project gets a CMS link so you can edit the landing page and publish it.',
@@ -659,7 +668,9 @@ export const docArticles = {
     'A listing and an executable tool are different things.',
     [
       section('External projects', [
-        'Submit a URL to an independently hosted project. Owner approval lets you publish and maintain its landing page in the CMS.',
+        config.PROJECTS_ENABLED
+          ? 'Submit your independently hosted tool for owner review. Approval opens the CMS workspace for domain verification and publication.'
+          : 'Submit a URL to an independently hosted project. Owner approval lets you publish and maintain its landing page in the CMS.',
         'Published tools appear in the directory. A configured Docksite subdomain redirects visitors to the hosted project.',
       ]),
       section(
@@ -668,8 +679,50 @@ export const docArticles = {
           'A CMS metadata record alone does not create a new tool. The URL shortener is the only built-in tool module. Other executable modules require implementation and verification before publication.',
         ],
         [],
-        [link('Contribution process', '/contribute'), link('Submit a project', '/build')],
+        [
+          link('Contribution process', '/contribute'),
+          link('Submit a project', '/build'),
+          ...(config.PROJECTS_ENABLED ? [link('Publishing guide', '/docs/publish-project')] : []),
+        ],
       ),
     ],
   ),
+  ...(config.PROJECTS_ENABLED
+    ? {
+        'publish-project': page(
+          'Publish a tool on Docksite',
+          'Get your hosted tool into the directory and choose an address.',
+          [
+            section(
+              'Request review',
+              [
+                'Host the tool on a public HTTPS address you control and make its GitHub repository public. Sign in to Docksite and open Submit a working project. Enter the name, description, repository and tool address.',
+                'Check My projects for the owner’s decision. After approval, use Open CMS workspace and sign in with your Docksite account.',
+              ],
+              [],
+              [
+                link('Submit a working project', '/projects/submit'),
+                link('My projects', '/projects'),
+              ],
+            ),
+            section('Choose an address', [
+              'Pick a name for a free .' +
+                config.PROJECT_DOMAIN_SUFFIX +
+                ' subdomain or use the hostname in your approved tool URL. Docksite manages the DNS for its subdomains.',
+              'For your own domain, add the TXT record shown in the workspace at _docksite.<your-hostname>. Keep the record in place while the project is live.',
+            ]),
+            section('Prove ownership and publish', [
+              'Serve the exact ownership line shown in the workspace at /.well-known/docksite.txt on your tool host. The file must be public over HTTPS. Keep tool redirects on the same registered domain.',
+              'Select Verify and publish. When the state is live, open View listing to check the directory landing page. If a DNS change is pending, check Domain status in the workspace.',
+            ]),
+            section('Maintain your listing', [
+              'Update your name, tagline and description in Listing editor. A new URL, repository or domain returns the project to review. View reports shows directory traffic, domain checks and abuse-report summaries.',
+              'Keep the project token private. You can rotate or revoke it in the CMS. Archive your project to remove its Docksite listing and managed DNS record.',
+            ]),
+          ],
+          'informational',
+          { catalogHeader: true },
+        ),
+      }
+    : {}),
 };

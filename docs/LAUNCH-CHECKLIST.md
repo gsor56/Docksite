@@ -36,6 +36,8 @@ These are the open checks for public launch. A page can exist while its feature 
 - [ ] Establish consistent SQLite backups, upload backups, restore drills and backup retention.
 - [ ] Schedule cleanup and verify its effect. No cleanup scheduler is built in.
 - [ ] Review actual hosting/SMTP/proxy/logging processors and their retention.
+- [ ] Verify the managed zone, redirect ingress, HTTPS certificates and Cloudflare cleanup before offering managed subdomains.
+- [ ] Check private admin access with a separate signing key and a registered local TOTP operator before enabling the API on the host.
 
 ## Transport and sessions
 

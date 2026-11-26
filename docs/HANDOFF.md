@@ -2,7 +2,7 @@
 
 ## Working state
 
-Docksite has an independent public library, CMS and URL Shortener. The public homepage invites developers to submit a working project. Owner approval creates a draft and reveals a CMS link in the developer's dashboard. Approved developers can edit, publish and remove their own listings.
+Docksite has an independent public library, CMS and URL Shortener. The optional managed workflow lets developers submit hosted projects, receive owner approval, verify a Docksite or custom domain and publish from the existing CMS. The existing legacy submission and draft flow serves older listings and remains the default when managed projects are disabled.
 
 All 30 requested public route patterns exist. Unknown/unpublished release details return 404. Draft policies/coming-soon pages return intentional 200 with noindex and sitemap exclusion. No records are fabricated.
 
@@ -12,6 +12,10 @@ The review recipient is configured privately. SMTP remains unset, so owner revie
 
 ## Recent changes
 
+- Migrations 007–009 add managed projects, account controls and signed admin request replay protection. They are additive and run behind flags. New migrations back up existing databases before applying changes.
+- Managed projects reuse CMS role and ownership checks, directory cards and the report inbox. DNS reconciliation withdraws managed CNAMEs on suspension and archival. Local demos use isolated data and mock DNS.
+- The local operator panel and CLI use the signed admin API. The publishing guide covers the full developer workflow and is linked from the submission and CMS screens. [Publishing guide](PUBLISH_A_PROJECT.md) · [Lifecycle](PROJECT_LIFECYCLE.md) · [Admin](ADMIN.md)
+- The Windows **Docksite GitHub cache cleanup** task runs weekly. It checks designated cache copies against current GitHub `main`. The initial scan found no eligible project artifacts. A disposable fixture verified deletion of an exact match.
 - Migration 006 adds durable CMS grants and approved destinations, including a backfill for existing approvals.
 - Public signup leads to private owner review, followed by contributor publication. New destinations require another review.
 - The homepage has a shortener preview, a tool directory, one project submission band and the public footer. The preview offers sign-in or a working form once the module is published. Keep the directory focused on finding tools and use the CMS for publishing.
@@ -22,9 +26,11 @@ The review recipient is configured privately. SMTP remains unset, so owner revie
 ## Checks actually run
 
 - Migration 006 applied to the development database. A second run reported up to date and foreign_key_check found zero violations.
-- On Node 24.15.0, npm test passed all 23 tests, including migration backfill, approval, ownership, destination changes, alias routing and crawler discovery.
+- On Node 24.15.0, the 23 original tests passed before the extension. All 33 passed after it, covering backups, project lifecycle, account deletion, admin signatures and replay, and local TOTP.
 - npm run lint and npm run format:check passed.
 - Headless Edge verified the revised homepage at 360px and 1440px. In disposable databases it checked the published shortener preview, created a link, and completed signup, owner approval, CMS editing and publication.
+- Chromium verified developer signup, project submission, operator TOTP login and approval, the direct CMS login handoff, and mock DNS publication. The guide, workspace, account settings and admin dashboard were checked at 1366px, 768px and 390px using disposable data.
+- A fresh `index.js` startup migrated a disposable demo database and served the signed admin API on a separate loopback port.
 - The three local services are running. The standard crawler files return 200, their singular aliases redirect and the unpublished shortener returns 404.
 - A production-style startup test migrated a clean database, used the assigned SERVER_PORT and served HTTPS canonical links and Secure CMS cookies through simulated ingress.
 
@@ -32,9 +38,9 @@ Direct dependencies retain Node 20-compatible engine requirements. Native SQLite
 
 ## Known gaps and pending decisions
 
-Unimplemented systems include monitoring, a managed roadmap and contributor directory, an integrations catalog, feedback, password recovery, email verification, self-service account export and erasure, and automated moderation.
+Uptime alerts, the roadmap and contributor directory, an integrations catalog, feedback, password recovery, email verification and automated moderation remain pending. The managed project and admin changes are committed locally. Real Cloudflare, wildcard TLS routing and the hosting deployment still need an authorized rollout.
 
-Public legal operator, jurisdiction/age rules, retention/deletion/backups, processors and maintained contact channels need decisions/review. Cleanup is a command, not a scheduler. Rate limits are in memory per process. SMTP acceptance is not guaranteed inbox delivery.
+Public legal operator, jurisdiction and age rules, retention, processors and maintained contact channels need decisions and review. Schedule production app cleanup separately from the laptop’s GitHub cache task. Rate limits are per process. SMTP records recipient acceptance.
 
 Bot-Hosting runs Node 24 with root `index.js`. Its public HTTPS hostname serves the sitemap and the allow-all crawler rules. Initial owner setup is available at `/cms/setup`.
 
@@ -43,7 +49,7 @@ Bot-Hosting runs Node 24 with root `index.js`. Its public HTTPS hostname serves 
 1. Owner review of policy drafts and actual public channel settings.
 2. Publish the implemented shortener listing in CMS if ready to make it available.
 3. Supply private Gmail SMTP/app-password values and verify real delivery when authorized.
-4. Inspect the local changes; only commit/push with authorization for that update.
-5. Follow DEPLOYMENT.md for Bot-Hosting's managed hostname and the later custom-domain transition.
+4. Rehearse the managed workflow in demo mode, then verify DNS ingress and admin API access in staging.
+5. Follow [DEPLOYMENT.md](../DEPLOYMENT.md) for the Bot-Hosting hostname and the later custom-domain transition.
 
 Refresh this document after meaningful implementation or verification changes; it is a rolling handoff, not a transcript.

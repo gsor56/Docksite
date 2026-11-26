@@ -5,6 +5,7 @@
 <section class="page-section stack">
   <div class="btn-row">
     <a class="btn btn-secondary" href="<%= projectPath %>/reports">View reports</a>
+    <a href="<%= platformUrl('/docs/publish-project') %>">Publishing guide</a>
     <% if (listing?.status === 'published') { %><a class="btn btn-secondary" href="<%= platformUrl('/tools/' + listing.slug) %>">View listing</a><% } %>
   </div>
   <% if (project.review_reason) { %><p class="alert"><%= project.review_reason %></p><% } %>
@@ -69,7 +70,7 @@
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <%- include('partials/project-fields', { project }) %>
       <% if (domain && project.state !== 'suspended') { %><label class="check-label"><input type="checkbox" name="change_domain">Request a different domain</label><% } %>
-      <p class="muted">A change to the tool URL or domain goes back to owner review.</p>
+      <p class="muted">Changing the tool URL, repository or domain takes the listing down for owner review.</p>
       <button class="btn">Save listing</button>
     </form>
     <form method="post" action="<%= projectPath %>/archive" data-confirm="Archive this project and remove its public listing?">

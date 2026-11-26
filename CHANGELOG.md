@@ -4,6 +4,10 @@ This records local implementation work, not public product releases. Public rele
 
 ## 2026-11-26
 
+- Added optional managed project submissions, verified domains, scoped reports tokens, publication and DNS reconciliation in the existing CMS.
+- Added account session controls, export and deletion with last-owner protection. Existing databases receive a consistent backup before pending migrations.
+- Added a signed admin API, loopback dashboard and CLI with TOTP, and a developer publishing guide.
+- Added verified GitHub cache pruning for obsolete local copies in designated folders.
 - Moved the platform startup to root index.js and added Bot-Hosting.net assigned-port support.
 - Approved the pinned native dependency install scripts for npm 12 hosting.
 - Owner approval now grants developer CMS access and prepares a draft. Developers edit, publish and unpublish their own approved tools.

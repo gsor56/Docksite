@@ -51,7 +51,7 @@ export function createLocalAdminApp({ operators, api, port }) {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Resource-Policy': 'same-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-      'Referrer-Policy': 'no-referrer',
+      'Referrer-Policy': 'same-origin',
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
       'X-Robots-Tag': 'noindex',
@@ -69,6 +69,7 @@ export function createLocalAdminApp({ operators, api, port }) {
     '/assets',
     express.static(fileURLToPath(new URL('../../packages/ui/public/', import.meta.url))),
   );
+  app.use('/assets', express.static(fileURLToPath(new URL('./public/', import.meta.url))));
   app.use(express.urlencoded({ extended: false, limit: '8kb', parameterLimit: 12 }));
   app.use(
     session({
@@ -186,15 +187,13 @@ export function createLocalAdminApp({ operators, api, port }) {
   );
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
-    res
-      .status(error.status ?? 500)
-      .render('error', {
-        title: 'Request could not be completed',
-        message:
-          error instanceof HttpError
-            ? error.message
-            : 'The local panel could not complete the request.',
-      });
+    res.status(error.status ?? 500).render('error', {
+      title: 'Request could not be completed',
+      message:
+        error instanceof HttpError
+          ? error.message
+          : 'The local panel could not complete the request.',
+    });
   });
   return app;
 }

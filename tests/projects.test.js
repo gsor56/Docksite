@@ -155,6 +155,7 @@ test('managed projects require owner review, valid domains and scoped tokens', a
   const landing = await developer.request('/tools/demo-links');
   assert.equal(landing.status, 200);
   assert.match(await landing.text(), /Report this project/);
+  assert.match(await (await developer.request('/sitemap.xml')).text(), /\/tools\/demo-links/);
   const open = await developer.request('/projects/demo-links/open');
   assert.equal(open.headers.get('location'), platform + '/t/demo-links');
   assert.equal(
@@ -164,6 +165,10 @@ test('managed projects require owner review, valid domains and scoped tokens', a
   assert.equal((await workspace.post(path + '/archive', {}, path)).status, 302);
   assert.equal(repository.domainFor(project.id), undefined);
   assert.equal((await developer.request('/tools/demo-links')).status, 404);
+  assert.doesNotMatch(
+    await (await developer.request('/sitemap.xml')).text(),
+    /\/tools\/demo-links/,
+  );
 });
 
 test('publication pins its destination and records private reports, health checks and DNS cleanup', async () => {
@@ -281,13 +286,14 @@ test('managed DNS adapter rejects collisions and only removes its own records', 
     type: 'subdomain',
     hostname: 'demo.ds.tech',
     target: 'redirect.example.com',
+    ownership_value: 'example-proof',
   };
   const owned = {
     id: 'a'.repeat(32),
     name: domain.hostname,
     type: 'CNAME',
     content: domain.target,
-    comment: 'docksite-project:7',
+    comment: 'docksite-project:7:' + repository.hashToken(domain.ownership_value).slice(0, 24),
   };
   const foreign = { ...owned, id: 'b'.repeat(32), comment: 'another record' };
   let records = [foreign];
@@ -452,6 +458,38 @@ test('account controls protect credentials, revoke other sessions and erase an a
     `INSERT INTO media (owner_id,original_name,stored_path,mime_type,size,created_at)
     VALUES (?,'example.png',?,'image/png',18,?)`,
   ).run(project.owner_id, filename, new Date().toISOString());
+  const { saveTool } = await import('@docksite/db/repositories/tools');
+  const { insertLink } = await import('@docksite/db/repositories/short-links');
+  const ownerUser = db.prepare("SELECT id FROM users WHERE role='owner'").get();
+  const shortener = saveTool(
+    {
+      slug: 'url-shortener',
+      name: 'URL Shortener',
+      tagline: 'Shorten a URL',
+      description: 'A demo listing for account deletion verification.',
+      category_id: null,
+      subdomain: 'link',
+      module_key: 'link-shortener',
+      status: 'published',
+      featured: false,
+      icon: 'link',
+      tags: [],
+    },
+    findUser(ownerUser.id),
+  );
+  const linkId = insertLink(
+    {
+      code: 'demo-erasure',
+      destination_url: 'https://example.com/account-data',
+      password_hash: null,
+      click_limit: null,
+      expires_at: null,
+      is_active: true,
+    },
+    project.owner_id,
+    shortener,
+  );
+  assert.equal((await outsider.request('/t/link/demo-erasure')).status, 302);
   assert.equal(
     (
       await developer.post(
@@ -489,6 +527,16 @@ test('account controls protect credentials, revoke other sessions and erase an a
     0,
   );
   assert.equal((await outsider.request('/tools/demo-calendar')).status, 404);
+  assert.equal((await outsider.request('/t/link/demo-erasure')).status, 404);
+  assert.equal(
+    db.prepare('SELECT destination_url FROM short_links WHERE id=?').get(linkId).destination_url,
+    '',
+  );
+  assert.equal(
+    db.prepare('SELECT COUNT(*) AS count FROM short_link_clicks WHERE short_link_id=?').get(linkId)
+      .count,
+    0,
+  );
   await assert.rejects(access(upload), { code: 'ENOENT' });
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 });

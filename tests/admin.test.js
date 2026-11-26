@@ -1,7 +1,9 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import bcrypt from 'bcrypt';
 import { Client, hostRequest, prepareEnvironment } from './helpers.js';
 import { signAdminRequest } from '../packages/utils/admin-protocol.js';
@@ -44,6 +46,26 @@ before(async () => {
   assert.equal(database.migrate().length, 9);
   assert.equal(database.migrate().length, 0);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
+  const snapshot = new Database(':memory:');
+  try {
+    for (const schema of ['schema.sql', 'schema-projects.sql'])
+      snapshot.exec(await readFile(new URL('../packages/db/' + schema, import.meta.url), 'utf8'));
+    const objects = (instance) =>
+      instance
+        .prepare(
+          "SELECT type,name,tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name",
+        )
+        .all();
+    assert.deepEqual(objects(db), objects(snapshot));
+    for (const { type, name } of objects(db))
+      if (type === 'table')
+        assert.deepEqual(
+          db.pragma('table_info(' + name + ')'),
+          snapshot.pragma('table_info(' + name + ')'),
+        );
+  } finally {
+    snapshot.close();
+  }
   const { insertUser } = await import('@docksite/db/repositories/users');
   const passwordHash = await bcrypt.hash(credentials, 4);
   users = Object.fromEntries(
@@ -223,8 +245,11 @@ test('the local panel enforces TOTP, CSRF and password re-entry', async () => {
   assert.equal((await new Client(local).post('/login', { ...login, code })).status, 401);
   const project = submit('Demo panel listing', users.other);
   const dashboard = await client.request('/');
+  assert.equal(dashboard.headers.get('referrer-policy'), 'same-origin');
   assert.match(dashboard.headers.get('content-security-policy'), /frame-ancestors 'none'/);
-  assert.match(await dashboard.text(), /Demo panel listing/);
+  const html = await dashboard.text();
+  assert.match(html, /Demo panel listing/);
+  assert.match(html, /Demo server/);
   const path = '/projects/' + project.id;
   const list = await client.request('/projects?search=panel&state=submitted');
   assert.equal(list.status, 200);

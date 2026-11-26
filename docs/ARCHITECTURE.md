@@ -28,16 +28,19 @@ The shortener verifies its actual published module record before serving routes.
 
 packages/db/repositories owns SQL for users, tools, taxonomy, settings, submissions, content, media, analytics, activity and short links. Queries use parameters; controlled enums choose SQL ordering. Transactions make publication/tag/review writes and click consumption atomic.
 
-| Migration                    | Responsibility                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| 001-core.sql                 | Core accounts/sessions/taxonomy/tools/submissions/media/settings/activity            |
-| 002-short-links.sql          | short_links and short_link_clicks                                                    |
-| 003-indexes.sql              | Core/shortener indexes                                                               |
-| 004-project-reviews.sql      | External URLs, submission linkage, email_outbox; preserves tool IDs/references       |
-| 005-public-content.sql       | releases and abuse_reports                                                           |
-| 006-developer-publishing.sql | CMS access grants and approved tool destinations, with backfill from prior approvals |
+| Migration                         | Responsibility                                                                               |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| 001-core.sql                      | Core accounts/sessions/taxonomy/tools/submissions/media/settings/activity                    |
+| 002-short-links.sql               | short_links and short_link_clicks                                                            |
+| 003-indexes.sql                   | Core/shortener indexes                                                                       |
+| 004-project-reviews.sql           | External URLs, submission linkage, email_outbox; preserves tool IDs/references               |
+| 005-public-content.sql            | releases and abuse_reports                                                                   |
+| 006-developer-publishing.sql      | CMS access grants and approved tool destinations, with backfill from prior approvals         |
+| projects/007-managed-projects.sql | Projects, enforced state transitions, domains, scoped tokens, audit and listing/report links |
+| projects/008-account-controls.sql | Session revision and deletion fields for accounts                                            |
+| admin/009-admin-api.sql           | Persistent admin request nonces                                                              |
 
-Applied SQL checksums are immutable. The runner disables foreign keys outside each migration transaction, executes SQL, checks foreign_key_check before commit and restores enforcement in finally. Failure rolls back. schema.sql is the final snapshot, not an alternative migration procedure. Add numbered migrations rather than modifying applied files.
+Applied SQL checksums are immutable. Existing schemas receive a consistent SQLite backup before pending migrations. The runner checks foreign keys before committing each migration. `schema.sql` is the baseline snapshot. `schema-projects.sql` layers the optional project, account and admin objects on top for verification. Add numbered migrations to change the schema.
 
 ## Sessions and roles
 
@@ -46,6 +49,8 @@ packages/auth/index.js uses express-session and SQLiteSessionStore. Public sessi
 bcrypt uses cost 12. Password validation enforces 12 characters minimum and 72 UTF-8 bytes maximum. Public registration only allows user or contributor roles. CMS access for a contributor requires an approval timestamp. First-owner setup requires an empty owner set and SETUP_TOKEN. owner-setup.js supplies the challenge automatically only for direct loopback development without forwarding headers. setup-owner.js is the command alternative.
 
 roles.js supplies requireUser, requireRoles and the shared CMS access check. Approved contributors manage their own tools and media. They can publish only an owner-approved destination. The owner manages privileged accounts and external project approvals. The last active owner is protected.
+
+With managed projects enabled, account settings can revoke all stored sessions and regenerate the current one with a new session revision. The platform and CMS reject signed-in sessions from older revisions. Deletion archives projects and revokes credentials in the same transaction, and durable DNS jobs reconcile the external records.
 
 ## CSRF and limits
 
@@ -59,11 +64,13 @@ packages/config/urls.js uses BASE_DOMAIN, URL_MODE, scheme, environment and port
 
 middleware/subdomains.js validates Host and only dispatches known published tools or cms.BASE_DOMAIN. It is a routing foundation, not DNS setup. /t/link and the standalone shortener share database records and public sessions on localhost. Cookies do not distinguish ports.
 
-HTTP/HTTPS destinations are validated without fetching them. External project URLs must not point back into the configured Docksite hostname tree. A metadata listing never creates executable functionality.
+The built-in shortener and legacy submission flow validate destination syntax without fetching it. Managed project verification checks the public GitHub repository and approved HTTPS tool. Requests pin a public IP and constrain redirects to the requested registered domain. External destinations must be hosted outside Docksite’s hostname tree.
 
 ## Project review and SMTP
 
 repositories/submissions.js stores private projects and ideas and queues owner review messages in one transaction. Owner approval creates or updates a draft, records its approved destination and grants CMS access to the developer. The developer publishes the draft separately. Ideas do not create tools. Withdrawing approval removes the linked listing from the directory. A changed destination must go back through review.
+
+`PROJECTS_ENABLED` adds separate project routes that reuse the account, ownership, directory and reports systems. SQLite enforces the project states. The CMS verifies a domain before publication and the platform worker reconciles managed DNS and checks live tools. `PROJECTS_DEMO` uses isolated path-mode data and mocked checks. [Project lifecycle](PROJECT_LIFECYCLE.md)
 
 The sitemap and llms.txt share the public page inventory. robots.txt allows all user agents. Private routes still enforce sessions and roles, and non-indexable pages keep their robots metadata.
 
@@ -89,6 +96,8 @@ CMS public settings hold contact/privacy/security emails and repository URL. Bla
 
 tests/*.test.js use the native runner, disposable databases/uploads and local HTTP servers. content.test.js adds real local SMTP wire delivery. Redirect destinations are not visited. Tests cover migration snapshots, owner setup, sessions, roles, CSRF, publication/SEO, reports, uploads and redirect concurrency.
 
-Not implemented: monitoring, managed roadmap/contributor/integration/feedback systems, password reset, self-service account export/erasure, automatic moderation, production scheduling, distributed limits or additional tool modules.
+The optional admin API mounts ahead of browser sessions or on a separate loopback listener. Its HMAC authentication and replay checks use a dedicated key and SQLite. `tools/admin-local/` serves the loopback panel with its own operator database, TOTP and short sessions. [Admin threat model](ADMIN.md)
+
+Uptime alerts, password recovery, distributed rate limits, additional built-in modules and the roadmap, contributor, integration and feedback systems remain pending.
 
 See [PROJECT-MAP](PROJECT-MAP.md), [DEVELOPMENT](DEVELOPMENT.md) and [PAGES](PAGES.md).

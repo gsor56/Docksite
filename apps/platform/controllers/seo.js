@@ -2,6 +2,7 @@ import { db } from '@docksite/db';
 import { platformUrl } from '@docksite/config/urls';
 import { informationPages, helpArticles, docArticles } from '../content/catalog.js';
 import { publicReleases } from '@docksite/db/repositories/content';
+import { publicToolEntries } from '@docksite/db/repositories/tools';
 
 const xml = (value) =>
   String(value).replace(
@@ -28,9 +29,7 @@ function publicPages() {
       path: '/changelog/' + encodeURIComponent(release.slug),
       updated: release.updated_at,
     });
-  for (const tool of db
-    .prepare("SELECT slug, updated_at FROM tools WHERE status = 'published' ORDER BY id")
-    .all())
+  for (const tool of publicToolEntries())
     entries.push({ path: '/tools/' + encodeURIComponent(tool.slug), updated: tool.updated_at });
   for (const category of db.prepare('SELECT slug FROM categories ORDER BY id').all())
     entries.push({ path: '/categories/' + encodeURIComponent(category.slug) });

@@ -7,6 +7,7 @@ Docksite connects independently identifiable tools through a dynamic directory, 
 - Three independently runnable Express apps: platform, CMS and URL shortener.
 - SQLite-backed tools, accounts, sessions, categories/tags, private submissions, analytics, media, releases and abuse reports.
 - Public developer signup, owner-approved CMS publishing and a durable SMTP review outbox.
+- Optional managed project publishing with DNS verification, developer account controls and a separate operator API, panel and CLI.
 - Product, help and public developer pages; draft legal policies and labeled coming-soon features.
 - Shared editorial Instrument Serif/Poppins design. Black developer CMS with the white Docksite lockup.
 - No seeded users, tools, release notes or usage events.
@@ -50,14 +51,17 @@ The database starts without tools. When the URL Shortener is ready, the owner ca
 
 ## Publish an external tool
 
-1. Create an account in the main app and submit an independently hosted working project at `/build`.
-2. The owner approves the request in **CMS → Submissions**. Approval creates a draft and adds a **Manage in CMS** link to the developer's main dashboard.
-3. Sign in to the CMS with the same account. Edit the tool's name, tagline and landing page description, then select **Publish tool**. Docksite adds its card and `/tools/:slug` landing page to the public library.
-4. Use **My tools** to add projects, update listings, or unpublish and delete owned tools. A new tool or destination URL requires owner review.
+With `PROJECTS_ENABLED=true`, sign in to the main app, submit a public GitHub repo and a working HTTPS tool, and follow the owner’s decision in **My projects**. Approval opens the CMS workspace. Choose a Docksite or custom domain, verify ownership and publish a directory listing and landing page. Developers host their tools. Docksite manages DNS only for its own subdomains and redirects visitors to the approved URL.
 
-Ideas stay private. Submit a separate request when the working project is ready. Developers keep CMS access after removing a listing. The owner can revoke account access in **Users**.
+The older submission workflow stays available for existing listings and for ideas. With managed projects disabled, working-tool submissions still use **CMS → Submissions** and the existing draft and publish flow.
 
-Docksite reserves a unique slug and tool address on approval. In local path mode, `/t/:subdomain` redirects to the published project. After buying `docksite.tech`, configure wildcard DNS and HTTPS, then set `BASE_DOMAIN=docksite.tech`, `URL_MODE=subdomain` and `URL_SCHEME=https`. Published tools then use addresses such as `name.docksite.tech`. [Deployment instructions](DEPLOYMENT.md)
+[Developer publishing guide](docs/PUBLISH_A_PROJECT.md) · [Project lifecycle and DNS configuration](docs/PROJECT_LIFECYCLE.md)
+
+## Try managed publishing locally
+
+Set `PROJECTS_DEMO=true` and choose a fresh `PROJECTS_DEMO_DATA_DIR` in the app environment. Run `npm run migrate` before starting all three apps. Demo mode labels the UI, uses separate SQLite and upload paths, serves path URLs, and simulates verification and DNS. Use only demo accounts and example URLs. The main dashboard’s **Account settings** offers password and session management, JSON export and deletion.
+
+Enable the operator API separately with `ADMIN_API_ENABLED=true`, a private prefix and a random signing key. Set a loopback API port for use over SSH where the host supports it. The separate local panel and CLI use CLI-created operator accounts with TOTP. [Admin setup and threat model](docs/ADMIN.md)
 
 ## Crawler discovery
 
@@ -75,7 +79,7 @@ npm run dev --workspace @docksite/cms
 npm run dev --workspace @docksite/link-shortener
 ```
 
-Use npm start --workspace with the same workspace names for non-watch execution. npm run dev starts all three and npm run start:all runs all three without watch. The platform startup file is `index.js` in the project root. `npm start` runs that entry point and applies pending migrations before it serves the platform and its mounts. Every listener binds to 0.0.0.0.
+Use npm start --workspace with the same workspace names for non-watch execution. npm run dev starts all three and npm run start:all runs all three without watch. The platform startup file is `index.js` in the project root. `npm start` runs that entry point and applies pending migrations before it serves the platform and its mounts. The three app listeners bind to `0.0.0.0`. The separate admin panel and optional private admin API listener bind to `127.0.0.1`.
 
 For Bot-Hosting.net, use the Node.js deployment type, choose Node 24 and set **Startup → Entry File** to `index.js`. The platform uses the assigned `SERVER_PORT`. Begin with the provider's managed HTTPS subdomain and path mode. [Hosting instructions](DEPLOYMENT.md)
 
@@ -109,7 +113,18 @@ npm run format
 npm run format:check
 ```
 
-Tests use disposable databases/uploads and local HTTP/SMTP connections; redirect destinations are never fetched. Cleanup removes expired sessions/media and old detailed analytics, but must be run or scheduled. It does not erase soft-deleted links, accounts or review records.
+Tests use disposable databases and uploads, local HTTP/SMTP connections, and mock project verification and DNS. Before upgrading an existing schema, migrations create a WAL-consistent copy under `migration-backups/` beside the SQLite file. The cleanup command removes expired sessions and media and old detailed analytics when run or scheduled.
+
+### GitHub-backed local cache
+
+Keep active app assets in the source tree. Use the ignored `storage/github-cache/` folder for disposable local copies of files already in the public GitHub repo. The cache cleanup also checks images under `storage/design-check/`. It removes only copies at least seven days old whose exact Git blob is present on GitHub `main`.
+
+```powershell
+node scripts/prune-github-cache.js
+node scripts/prune-github-cache.js --apply
+```
+
+The Windows task named **Docksite GitHub cache cleanup** runs the second command weekly while the local account is available. The first command previews the count. Keep SQLite data, uploads and migration backups in private storage.
 
 ## Repository and docs
 
@@ -123,9 +138,12 @@ apps/platform, apps/cms and apps/tools/link-shortener contain the apps. packages
 - [Page inventory](docs/PAGES.md)
 - [Handoff](docs/HANDOFF.md)
 - [Launch checklist](docs/LAUNCH-CHECKLIST.md)
+- [Project publishing guide](docs/PUBLISH_A_PROJECT.md)
+- [Project lifecycle](docs/PROJECT_LIFECYCLE.md)
+- [Admin setup](docs/ADMIN.md)
 - [Deployment](DEPLOYMENT.md)
 - [Development changelog](CHANGELOG.md)
 
-Known limitations: no password recovery, email verification, self-service account erasure/export, automated moderation, monitoring, payments or additional built-in tools. Rate counters are per process. SMTP credentials and legal/hosting/retention choices remain pending. A page existing does not mean its feature is launched.
+Password recovery, email verification, uptime alerts, payments and additional built-in tools remain pending. Rate counters are per process. SMTP credentials, DNS ingress and legal and backup-retention choices remain deployment tasks.
 
 The [source repository](https://github.com/gsor56/Docksite) is public after a files/history audit. Pending local changes are not automatically pushed. See [publication audit](docs/PUBLICATION-AUDIT.md). [MIT license](LICENSE). Font licenses are in packages/ui/public/fonts.

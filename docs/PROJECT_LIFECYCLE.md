@@ -1,0 +1,44 @@
+# Managed project lifecycle
+
+Developers operate their own tools. Docksite reviews the submitted destination, verifies ownership, hosts the directory landing page and optionally issues a redirect hostname. It does not deploy third-party code.
+
+[Developer publishing guide](PUBLISH_A_PROJECT.md)
+
+## Configuration and migration
+
+- `PROJECTS_ENABLED=true` adds the CMS project workspace, public submission, account controls and reports API. Existing tools, submissions, roles, routes and data remain in use. Existing approved legacy listings keep their original workflow.
+- `PROJECTS_DEMO=true` enables managed projects and uses a separate `PROJECTS_DEMO_DATA_DIR`. It forces path URLs, disables SMTP delivery and simulates GitHub validation, public ownership checks and DNS. Use fake accounts and example URLs. It is rejected in production.
+- `PROJECT_LIMIT` defaults to five projects per account, excluding archived and rejected projects. `PROJECT_CHECK_INTERVAL_SECONDS` controls the minimum interval between scheduled checks for a live project.
+- Apply `npm run migrate` before starting standalone services. Root `index.js` migrates on startup. The runner makes a consistent SQLite copy in `migration-backups/` beside an existing database before pending migrations. Treat those copies as private data and apply a backup retention policy.
+
+## States and review
+
+| State         | What makes it change                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Submitted     | A developer requests review. The owner can approve or reject it.                                                                                                                            |
+| Approved      | The approved tool URL is pinned and CMS contributor access is granted. The developer can select one domain.                                                                                 |
+| Domain chosen | The developer can verify ownership. A managed subdomain also waits for DNS reconciliation before going live.                                                                                |
+| Live          | The directory card, landing page and outbound URL are available. Listing text can be edited in the CMS. A destination, domain or repository change takes the listing down for a new review. |
+| Suspended     | Staff action removes the listing from the directory and queues removal of managed DNS. Restoration sends it back through verification.                                                      |
+| Rejected      | The review reason appears in the developer’s project list. A revised destination or repository can be resubmitted.                                                                          |
+| Archived      | The owner or an operator withdrew the project. Its listing and tokens are inactive and managed DNS is removed.                                                                              |
+
+SQLite’s transition table and trigger enforce transitions. The active token is scoped to one project. Only its SHA-256 hash and display prefix are stored. Use `Authorization: Bearer <project token>` with `GET /api/projects/:id/reports`. The returned abuse entries contain the reason, status and time. Reporter contact and descriptions are restricted to the CMS inbox.
+
+## Domain verification and DNS
+
+1. Reserve one available managed label or the hostname in the approved tool URL. The project workspace shows the required proof at `/.well-known/docksite.txt`. Custom domains additionally need a TXT record at `_docksite.<hostname>` matching the value shown in the workspace.
+2. The verification client checks the proof and the approved HTTPS URL with bounded responses and timeouts. It resolves and pins a public IP and checks redirects are HTTPS within the same registered domain, including private public-suffix boundaries.
+3. For a managed subdomain, set `PROJECT_DOMAIN_SUFFIX` (default `ds.tech`), `PROJECT_DNS_TARGET` to an operator-controlled redirect ingress, and `CLOUDFLARE_DNS_ZONE_ID` and `CLOUDFLARE_DNS_TOKEN` for the managed zone. Configure TLS for the issued hostnames and preserve the `Host` header when routing to Docksite. Verify the ingress and zone in staging before enabling managed publication.
+4. The Cloudflare adapter creates a marked CNAME to the operator’s ingress. The ingress redirects to the pinned URL only while the project is live. The adapter checks the configured zone and only removes CNAMEs carrying the project’s marker. Developers manage DNS for their own custom domains only.
+5. DNS removal is durable. If Cloudflare is unavailable, the listing stops resolving in Docksite immediately and the worker retries record cleanup. A hostname stays reserved during cleanup. Leave the redirect ingress in place until all removal jobs finish.
+
+Scheduled checks recheck ownership and the approved HTTPS destination. Failed checks and open abuse reports appear in the owner’s **Review projects** queue. Staff decide whether to suspend or archive. The review queue also shows interrupted DNS changes. Individual reports are available in **CMS → Manage → Abuse reports**.
+
+## Accounts and data
+
+The main dashboard links to **Account settings** for password change, active sessions, signing out other sessions, JSON export and account deletion. Tokens are managed in the project workspace. Password changes and session revocations apply across the public app, shortener and CMS.
+
+Deletion requires the current password and `DELETE`, and protects the last active owner. It archives the account’s projects, revokes tokens and sessions, clears identifying account data and hosted link destinations, and expires owned uploads for removal. Archived IDs and used address labels remain for audit and address reservation. Audit records, existing backups and copies held elsewhere follow their own retention policies.
+
+[Admin panel and API](ADMIN.md)

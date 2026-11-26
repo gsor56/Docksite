@@ -19,6 +19,10 @@ Paths below are relative to toolbox. Read [ARCHITECTURE](ARCHITECTURE.md) for re
 | Tool SQL/public serialization | packages/db/repositories/tools.js                                                                                |
 | Build/dashboard               | platform controllers/pages.js and views/build.ejs, dashboard.ejs                                                 |
 | Project review/publication    | packages/db/repositories/submissions.js and tools.js, cms/controllers/submissions.js and tools.js                |
+| Managed project workspace     | apps/platform/routes/projects.js, apps/cms/routes/projects.js, packages/db/repositories/projects.js              |
+| Verification and DNS          | packages/utils/project-network.js, project-publishing.js, dns-provider.js                                        |
+| Account data and sessions     | apps/platform/routes/account.js, packages/db/repositories/accounts.js, packages/auth/                            |
+| Admin API, panel and CLI      | apps/platform/routes/admin-api.js, packages/db/repositories/admin.js, tools/admin-local/                         |
 | Crawler discovery             | apps/platform/controllers/seo.js and routes/seo.js                                                               |
 | SMTP queue                    | packages/utils/review-email.js, platform/server.js, email_outbox migration                                       |
 | Actual shortener              | apps/tools/link-shortener/controllers/links.js, redirects.js; routes/; views/; public/links.js                   |
@@ -27,7 +31,7 @@ Paths below are relative to toolbox. Read [ARCHITECTURE](ARCHITECTURE.md) for re
 | Releases/reports              | packages/db/repositories/content.js, cms/controllers/content.js, routes/content.js, views/releases/ and reports/ |
 | Public report/release pages   | platform/controllers/information.js, routes/information.js                                                       |
 | Public contacts/settings      | repositories/settings.js, cms/controllers/settings.js, views/settings.ejs                                        |
-| Database schema               | packages/db/migrations/, index.js, schema.sql                                                                    |
+| Database schema               | packages/db/migrations/, index.js, schema.sql and schema-projects.sql                                            |
 | General/content validation    | packages/utils/validation.js, content-validation.js                                                              |
 | URL/destination safeguards    | utils/security.js, project-urls.js                                                                               |
 | Auth/authorization            | packages/auth/controllers.js, roles.js, index.js; cms/middleware/access.js                                       |

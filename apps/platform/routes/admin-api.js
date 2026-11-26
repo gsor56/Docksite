@@ -115,7 +115,10 @@ export function createAdminApi({ loopback = false } = {}) {
   });
 
   router.get('/dashboard', (req, res) =>
-    res.json(withAdminAudit(req.adminActor, 'dashboard_viewed', 'admin', null, adminDashboard)),
+    res.json({
+      ...withAdminAudit(req.adminActor, 'dashboard_viewed', 'admin', null, adminDashboard),
+      demo: config.PROJECTS_DEMO,
+    }),
   );
   router.get('/projects', (req, res) => {
     const options = parse(projectQuery, req.query);
@@ -178,16 +181,20 @@ export function createAdminApi({ loopback = false } = {}) {
   router.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     const status = error.status && error.status >= 400 && error.status < 500 ? error.status : 500;
-    if (req.adminActor) audit(req.adminActor, 'admin.request_failed', 'admin', null, { status });
+    if (req.adminActor) {
+      try {
+        audit(req.adminActor, 'admin.request_failed', 'admin', null, { status });
+      } catch {
+        console.error('An admin API failure could not be recorded.');
+      }
+    }
     if (status >= 500) console.error('An admin API request could not be completed.');
-    res
-      .status(status)
-      .json({
-        error:
-          status < 500 && error instanceof HttpError
-            ? error.message
-            : 'Admin request could not be completed.',
-      });
+    res.status(status).json({
+      error:
+        status < 500 && error instanceof HttpError
+          ? error.message
+          : 'Admin request could not be completed.',
+    });
   });
   return router;
 }

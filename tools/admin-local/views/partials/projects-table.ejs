@@ -1,12 +1,12 @@
 <% if (!projects.length) { %><p>No matching projects.</p><% } else { %>
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th>Project</th><th>Developer</th><th>State</th><th>Domain</th><th>Review</th></tr></thead>
+  <div class="table-wrap"><table class="table project-table">
+    <thead><tr><th>Project</th><th>Developer</th><th>State</th><th class="project-optional">Domain</th><th class="project-optional">Review</th></tr></thead>
     <tbody><% for (const project of projects) { %><tr>
       <td><a href="/projects/<%= project.id %>"><%= project.name %></a></td>
       <td><%= project.owner %></td>
       <td><%= stateName(project.state) %></td>
-      <td><code><%= project.hostname || '—' %></code></td>
-      <td><% if (project.dns_action) { %>DNS <%= project.dns_action %> pending<br><% } %><% if (project.check_error) { %>Domain needs attention<br><% } %><% if (project.open_reports) { %><%= project.open_reports %> open reports<% } %></td>
+      <td class="project-optional"><code><%= project.hostname || '—' %></code></td>
+      <td class="project-optional"><% if (project.dns_action) { %>DNS <%= project.dns_action %> pending<br><% } %><% if (project.check_error) { %>Domain needs attention<br><% } %><% if (project.open_reports) { %><%= project.open_reports %> open reports<% } %></td>
     </tr><% } %></tbody>
   </table></div>
 <% } %>

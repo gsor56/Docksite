@@ -32,13 +32,22 @@ function serialize(row, includeApproval = false) {
   if (!includeApproval) delete tool.approved_url;
   return tool;
 }
-function publicListing() {
+export function publicListing() {
   if (config.PROJECTS_ENABLED)
     return `AND (t.project_id IS NULL OR EXISTS (
       SELECT 1 FROM projects p JOIN users u ON u.id=p.owner_id
       WHERE p.id=t.project_id AND p.state='live' AND u.is_active=1))`;
   return projectsInstalled() ? 'AND t.project_id IS NULL' : '';
 }
+
+export const publicToolEntries = () =>
+  db
+    .prepare(
+      "SELECT t.slug,t.updated_at FROM tools t WHERE t.status='published' " +
+        publicListing() +
+        ' ORDER BY t.id',
+    )
+    .all();
 
 export const findTool = (slug, publishedOnly = true) =>
   serialize(

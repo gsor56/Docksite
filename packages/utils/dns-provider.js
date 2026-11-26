@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { config } from '@docksite/config';
 import { HttpError } from './http.js';
 
@@ -24,7 +25,7 @@ export function cloudflareDnsProvider({
   let matchingZone;
   const unavailable = () => new HttpError(503, 'Managed DNS is temporarily unavailable.');
 
-  async function api(path = '', options = {}) {
+  async function api(path = '', { signal, ...options } = {}) {
     if (!zoneId || !token) throw new HttpError(503, 'Managed DNS has not been configured.');
     let result;
     try {
@@ -33,7 +34,9 @@ export function cloudflareDnsProvider({
         {
           ...options,
           redirect: 'error',
-          signal: AbortSignal.timeout(10000),
+          signal: signal
+            ? AbortSignal.any([signal, AbortSignal.timeout(10000)])
+            : AbortSignal.timeout(10000),
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         },
       );
@@ -42,11 +45,11 @@ export function cloudflareDnsProvider({
     } catch {
       throw unavailable();
     }
-    if (!result.success) throw unavailable();
+    if (!result?.success) throw unavailable();
     return result.result;
   }
 
-  async function records(domain) {
+  async function records(domain, signal) {
     const host = domain.hostname.toLowerCase();
     if (
       domain.type !== 'subdomain' ||
@@ -64,11 +67,16 @@ export function cloudflareDnsProvider({
       throw new HttpError(503, 'The configured DNS zone does not match the project suffix.');
     const result = await api(
       '/dns_records?' + new URLSearchParams({ name: host, per_page: '100' }),
+      { signal },
     );
     return result.filter((record) => record.name?.toLowerCase() === host);
   }
 
-  const marker = (domain) => 'docksite-project:' + domain.project_id;
+  const marker = (domain) =>
+    'docksite-project:' +
+    domain.project_id +
+    ':' +
+    createHash('sha256').update(domain.ownership_value).digest('hex').slice(0, 24);
   const owned = (record, domain) => record.type === 'CNAME' && record.comment === marker(domain);
   const validId = (id) => typeof id === 'string' && /^[0-9a-f]{32}$/i.test(id);
 
@@ -76,7 +84,8 @@ export function cloudflareDnsProvider({
     async ensure(domain) {
       if (!target || domain.target !== target)
         throw new HttpError(503, 'The managed redirect target needs operator configuration.');
-      const existing = await records(domain);
+      const signal = AbortSignal.timeout(35000);
+      const existing = await records(domain, signal);
       if (existing.length) {
         const [record] = existing;
         if (
@@ -90,6 +99,7 @@ export function cloudflareDnsProvider({
       }
       const record = await api('/dns_records', {
         method: 'POST',
+        signal,
         body: JSON.stringify({
           type: 'CNAME',
           name: domain.hostname,
@@ -103,10 +113,11 @@ export function cloudflareDnsProvider({
       return record.id;
     },
     async remove(domain) {
-      for (const record of await records(domain)) {
+      const signal = AbortSignal.timeout(35000);
+      for (const record of await records(domain, signal)) {
         if (!owned(record, domain)) continue;
         if (!validId(record.id)) throw unavailable();
-        await api('/dns_records/' + record.id, { method: 'DELETE' });
+        await api('/dns_records/' + record.id, { method: 'DELETE', signal });
       }
     },
   };

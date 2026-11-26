@@ -90,6 +90,22 @@ CMS URLs are on localhost:3001 or prefixed /cms on the platform. Management page
 
 Reports show the latest 200 records; analytics/activity are also recent-record views. SMTP is currently unconfigured; notices remain queued. Reported URLs are text, never fetched.
 
+## Managed projects and account controls
+
+These surfaces require `PROJECTS_ENABLED=true`. The guide and live tool landing pages are public. Workspace, account and token/report API data are private to their authorized caller.
+
+| Surface                        | Routes                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Developer publishing guide     | `/docs/publish-project`                                                                                                        |
+| Public intake and account      | `/projects`, `/projects/submit`, `/account`, `/account/data`, POST `/account/password`, `/account/sessions`, `/account/delete` |
+| Tool entry and abuse reporting | `/tools/:slug`, `/projects/:slug/open`, GET and POST `/projects/:slug/report`                                                  |
+| Project workspace              | CMS `/projects`, `/projects/:id` and `/projects/:id/reports`, with domain, verification, edit, token and archive forms         |
+| Owner review                   | CMS `/projects/review` and POST `/projects/:id/review`                                                                         |
+| Project reports API            | `GET /api/projects/:id/reports` with a bearer token scoped to the project                                                      |
+| Operator tools                 | Separately flagged signed admin API and local panel/CLI in `tools/admin-local/`                                                |
+
+[Developer publishing guide](PUBLISH_A_PROJECT.md) · [Admin routes and setup](ADMIN.md)
+
 ## URL shortener and mounts
 
 All shortener routes require its actual published module record, even login/register. They use noindex; account-owned management is private.

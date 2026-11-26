@@ -12,14 +12,11 @@
   <div class="card product-card stack">
     <h2>Active sessions</h2>
     <% if (!sessions.length) { %><p>No active sessions to list.</p><% } else { %>
-      <div class="table-wrap"><table class="table">
-        <thead><tr><th>App</th><th>Signed in (UTC)</th><th>Last active (UTC)</th></tr></thead>
-        <tbody><% for (const session of sessions) { %><tr>
-          <td><%= session.app === 'cms' ? 'CMS' : 'Public apps' %><%= session.current ? ' (current)' : '' %></td>
-          <td><time datetime="<%= session.created_at %>"><%= session.created_at.slice(0, 16).replace('T', ' ') %></time></td>
-          <td><time datetime="<%= session.updated_at %>"><%= session.updated_at.slice(0, 16).replace('T', ' ') %></time></td>
-        </tr><% } %></tbody>
-      </table></div>
+      <dl class="info-list"><% for (const session of sessions) { %><div>
+        <dt><%= session.app === 'cms' ? 'CMS' : 'Public apps' %><%= session.current ? ' (current)' : '' %></dt>
+        <dd>Signed in <time datetime="<%= session.created_at %>"><%= session.created_at.slice(0, 16).replace('T', ' ') %> UTC</time></dd>
+        <dd>Last active <time datetime="<%= session.updated_at %>"><%= session.updated_at.slice(0, 16).replace('T', ' ') %> UTC</time></dd>
+      </div><% } %></dl>
       <form method="post" action="/account/sessions">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn-secondary">Sign out other sessions</button>

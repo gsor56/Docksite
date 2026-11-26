@@ -26,11 +26,11 @@ Staff releases/reports use controllers/content.js and repositories/content.js as
 
 ## Add a migration
 
-1. Add the next numbered SQL file in packages/db/migrations.
+1. Add the next numbered SQL file under `packages/db/migrations/`. Keep optional project and admin changes in their feature directories.
 2. Keep applied files unchanged; checksums enforce this.
 3. Run npm run migrate against disposable data first.
 4. For table rebuilds preserve IDs, constraints, indexes and foreign-key targets. The runner controls foreign-key enforcement outside its transaction and checks integrity before commit.
-5. Update schema.sql to the final schema and extend the database test.
+5. Update `schema.sql` for baseline changes or `schema-projects.sql` for the optional layers. Extend verification of the applicable snapshot.
 6. Verify existing data survives and invalid references still fail.
 
 Do not modify the real development database with test fixtures. Tool-specific tables belong in their own migration when that tool is actually implemented.

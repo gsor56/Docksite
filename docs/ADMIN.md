@@ -1,0 +1,62 @@
+# Docksite administration
+
+The owner can review projects in the existing CMS. The optional admin API also supports a loopback panel and CLI on the operator’s computer. The admin API and local operator store are independent of browser sessions and public registration.
+
+## Configure the API
+
+Set `PROJECTS_ENABLED=true` and `ADMIN_API_ENABLED=true` in the service environment. Set `ADMIN_API_PREFIX` to `/api/ops-` followed by 32 or more random lowercase hex characters, and `ADMIN_API_SECRET` to a separate random 32-byte key encoded as 64 lowercase hex characters. Keep these in private environment configuration. Do not reuse a session key.
+
+Set `ADMIN_API_PORT` to a free separate port, such as `4701`, to serve the API on the server’s `127.0.0.1` only. With SSH access, forward a port from your computer to that listener. This keeps the signed API off the public site.
+
+```sh
+ssh -N -L 4701:127.0.0.1:4701 your-server
+```
+
+If the host only exposes the main application port, leave `ADMIN_API_PORT=0` and use HTTPS on the configured platform hostname. Protect that path in the reverse proxy and keep it out of request logging. `ADMIN_API_IP_ALLOWLIST` accepts comma-separated IP addresses and CIDR ranges. Behind a proxy, set `TRUST_PROXY` for the actual trusted hop and restrict direct access to the upstream app port before relying on client IPs.
+
+## Run the panel and CLI
+
+From the repository root, create an operator in a private terminal. Set a password and enrol the one-time enrollment key in a TOTP authenticator for six digits at 30-second intervals.
+
+```sh
+node tools/admin-local/cli.js create-operator my-operator
+```
+
+The operator database is in `%LOCALAPPDATA%\Docksite\Admin` on Windows and `~/.local/share/Docksite/Admin` on other platforms by default. `ADMIN_LOCAL_DATA_DIR` overrides that location. Limit directory access to your OS account. Configure the following variables in your environment or a private `.env` inside that directory.
+
+- `ADMIN_LOCAL_API_URL` to the full API URL including the prefix, for example the SSH tunnel’s `http://127.0.0.1:4701` plus the configured prefix.
+- `ADMIN_LOCAL_API_SECRET` to the API’s signing key.
+- `ADMIN_LOCAL_PORT` to a free loopback port if `4700` is in use.
+
+```sh
+node tools/admin-local/server.js
+```
+
+Open `http://127.0.0.1:4700` and use the operator password and a fresh authenticator code. Dashboard shows totals by listing state, the review queue and abuse-report counts. Project detail shows the current review, pending DNS work and audit trail. Removing a project or disabling a user requires password re-entry. Staff open abuse-report details in the CMS.
+
+The CLI prompts for the same factors. Each invocation needs an unused authenticator code. `remove` and `disable-user` prompt for the password again.
+
+```sh
+node tools/admin-local/cli.js dashboard my-operator
+node tools/admin-local/cli.js projects my-operator "calendar" submitted
+node tools/admin-local/cli.js queue my-operator
+node tools/admin-local/cli.js project my-operator 12
+node tools/admin-local/cli.js approve my-operator 12
+node tools/admin-local/cli.js reject my-operator 12 "The submitted tool URL is unavailable."
+node tools/admin-local/cli.js suspend my-operator 12
+node tools/admin-local/cli.js restore my-operator 12
+node tools/admin-local/cli.js remove my-operator 12
+node tools/admin-local/cli.js users my-operator
+node tools/admin-local/cli.js disable-user my-operator 6
+node tools/admin-local/cli.js audit my-operator 12
+```
+
+Project removal archives the listing and queues DNS removal. Suspension also removes the directory entry and queues cleanup. Restore requires completed cleanup and puts the project back into verification. Disabling a user revokes sessions and suspends their approved or live managed projects. The last owner is protected. For a demo, enable `PROJECTS_DEMO` and use a disposable data directory and separate signing key, then point the panel at the demo API.
+
+## Signed requests and threat model
+
+- The API exposes dashboard totals, project list/search/detail, approve/reject/suspend/restore/remove, user list/disable and audit reads. Each authenticated operation is recorded with an operator name and time.
+- The client signs the method, raw path and query, Unix timestamp in seconds, random nonce, operator name and SHA-256 digest of the raw body using HMAC-SHA256. Requests must be within 30 seconds of server time. SQLite consumes nonces across processes and restarts. The API rejects cookies and rate-limits calls to 40 per minute per IP.
+- The unpredictable URL reduces incidental discovery. The signing key authorizes all operator actions. A person or process holding that key can call the API without the local panel. Keep the listener private where possible, restrict key access, and rotate the signing key and prefix together after suspected exposure.
+- The panel binds to `127.0.0.1` and validates Host, enforces local CSRF and restrictive browser headers, and uses a ten-minute session with an absolute expiry. The local database stores password hashes and TOTP enrollment keys. It records the last used TOTP step to reject replay. Someone with access to the operator’s OS account or files is outside that trust boundary.
+- Keep service and operator clocks synchronized. Keep operator data, signing configuration, deployment secrets, private reports and database backups off public GitHub storage.

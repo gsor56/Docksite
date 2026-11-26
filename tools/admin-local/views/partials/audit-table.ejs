@@ -1,5 +1,5 @@
 <% if (!audit.length) { %><p>No audit entries.</p><% } else { %>
-  <div class="table-wrap"><table class="table">
+  <div class="table-wrap" role="region" aria-label="Audit entries" tabindex="0"><table class="table">
     <thead><tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Record</th></tr></thead>
     <tbody><% for (const entry of audit) { %><tr>
       <td><time datetime="<%= entry.created_at %>"><%= formatTime(entry.created_at) %></time></td>

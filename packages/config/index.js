@@ -129,6 +129,12 @@ if (config.ADMIN_API_ENABLED) {
     !adminSecretPattern.test(config.ADMIN_API_SECRET)
   )
     throw new Error('Set a random ADMIN_API_PREFIX and ADMIN_API_SECRET. See docs/ADMIN.md.');
+  if (
+    [config.SESSION_SECRET, config.CMS_SESSION_SECRET, config.ANALYTICS_HASH_SECRET].includes(
+      config.ADMIN_API_SECRET,
+    )
+  )
+    throw new Error('Use a separate admin API signing key.');
   if ([config.PORT, config.CMS_PORT, config.LINK_PORT].includes(config.ADMIN_API_PORT))
     throw new Error('ADMIN_API_PORT must be separate from the app ports.');
 }
