@@ -4,10 +4,22 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 
 export const rootPath = fileURLToPath(new URL('../../', import.meta.url));
+const testFlags = {
+  PROJECTS_ENABLED: process.env.PROJECTS_ENABLED,
+  PROJECTS_DEMO: process.env.PROJECTS_DEMO,
+};
 dotenv.config({ path: resolve(rootPath, '.env'), quiet: true });
 
 const integer = (fallback, maximum = 2147483647) =>
   z.coerce.number().int().min(1).max(maximum).default(fallback);
+const flag = () =>
+  z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true');
+const projectHost = z
+  .string()
+  .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]{2,63}$/i);
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   BASE_DOMAIN: z
@@ -52,10 +64,23 @@ const schema = z.object({
   REGISTER_RATE_MAX: integer(5),
   SUBMISSION_RATE_MAX: integer(10),
   LINK_CREATE_RATE_MAX: integer(30),
+  PROJECTS_ENABLED: flag(),
+  PROJECTS_DEMO: flag(),
+  PROJECTS_DEMO_DATA_DIR: z.string().min(1).default('./storage/projects-demo'),
+  PROJECT_DOMAIN_SUFFIX: projectHost.default('ds.tech').transform((value) => value.toLowerCase()),
+  PROJECT_DNS_TARGET: z
+    .union([z.literal(''), projectHost])
+    .default('')
+    .transform((value) => value.toLowerCase()),
+  PROJECT_LIMIT: integer(5, 100),
+  PROJECT_CHECK_INTERVAL_SECONDS: integer(300, 86400),
+  CLOUDFLARE_DNS_ZONE_ID: z.union([z.literal(''), z.string().regex(/^[0-9a-f]{32}$/i)]).default(''),
+  CLOUDFLARE_DNS_TOKEN: z.string().default(''),
 });
 
 const parsed = schema.safeParse({
   ...process.env,
+  ...(process.env.NODE_ENV === 'test' ? testFlags : {}),
   PORT: process.env.SERVER_PORT || process.env.PORT || undefined,
 });
 if (!parsed.success) {
@@ -72,4 +97,21 @@ if (config.NODE_ENV === 'production' && config.URL_SCHEME !== 'https') {
 }
 if (config.SESSION_SECRET === config.CMS_SESSION_SECRET) {
   throw new Error('Platform and CMS must have different session secrets.');
+}
+if (config.PROJECTS_DEMO) {
+  if (config.NODE_ENV === 'production') throw new Error('Project demo mode is for development.');
+  const directory = resolve(rootPath, config.PROJECTS_DEMO_DATA_DIR);
+  const demoDatabase = resolve(directory, 'database.sqlite');
+  const demoUploads = resolve(directory, 'uploads');
+  if (demoDatabase === config.DATABASE_PATH || demoUploads === config.UPLOAD_DIR)
+    throw new Error('Use a separate directory for project demo data.');
+  Object.assign(config, {
+    PROJECTS_ENABLED: true,
+    URL_MODE: 'path',
+    DATABASE_PATH: demoDatabase,
+    UPLOAD_DIR: demoUploads,
+    SMTP_HOST: '',
+    REVIEW_EMAIL: '',
+    CONTACT_EMAIL: '',
+  });
 }

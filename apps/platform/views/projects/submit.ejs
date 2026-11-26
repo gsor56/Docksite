@@ -1,0 +1,13 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<div class="form-page">
+  <%- include('partials/page-header', { heading: title, subline: 'Submit a tool you host and its public GitHub repository.', catalogHeader: true }) %>
+  <section class="page-section">
+    <form class="card stack" method="post" action="/projects/submit">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('partials/project-fields', { project: null }) %>
+      <button class="btn">Send for review</button>
+    </form>
+  </section>
+</div>
+<%- include('partials/footer') %>

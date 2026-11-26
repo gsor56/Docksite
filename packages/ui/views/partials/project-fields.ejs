@@ -1,0 +1,5 @@
+<label class="label">Project name<input class="input" name="name" minlength="2" maxlength="100" required value="<%= project?.name || '' %>"></label>
+<% if (project) { %><label class="label">Tagline<input class="input" name="tagline" maxlength="180" value="<%= project.tagline || '' %>"></label><% } %>
+<label class="label">Description<textarea class="input" name="description" minlength="20" maxlength="12000" required><%= project?.description || '' %></textarea></label>
+<label class="label">Public GitHub repository<input class="input" type="url" name="repo_url" maxlength="500" required value="<%= project?.repo_url || '' %>"></label>
+<label class="label">HTTPS tool URL<input class="input" type="url" name="tool_url" maxlength="2048" required value="<%= project?.tool_url || '' %>"></label>

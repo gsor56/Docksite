@@ -1,10 +1,11 @@
 import { rateLimit } from 'express-rate-limit';
 import { config } from '@docksite/config';
 
-export const formLimit = (limit) =>
+export const formLimit = (limit, keyGenerator) =>
   rateLimit({
     windowMs: config.AUTH_RATE_WINDOW_SECONDS * 1000,
     limit,
+    ...(keyGenerator ? { keyGenerator } : {}),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: (req, res) => {

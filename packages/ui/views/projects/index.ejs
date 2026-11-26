@@ -1,0 +1,24 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<%- include('partials/page-header', { heading: 'Projects', catalogHeader: true }) %>
+<section class="page-section stack">
+  <div class="btn-row">
+    <a class="btn" href="<%= platformUrl('/projects/submit') %>">Submit a project</a>
+    <% if (scope === 'cms' && user.role === 'owner') { %><a class="btn btn-secondary" href="<%= basePath %>/projects/review">Review projects</a><% } %>
+  </div>
+  <% if (!projects.length) { %><p>No projects yet.</p><% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Project</th><th>State</th><th>Workspace</th></tr></thead>
+      <tbody><% for (const project of projects) { %><tr>
+        <td><%= project.name %><% if (project.review_reason) { %><div class="muted"><%= project.review_reason %></div><% } %></td>
+        <td><%= project.state.replaceAll('_', ' ') %></td>
+        <td>
+          <% if (scope === 'cms') { %><a href="<%= basePath %>/projects/<%= project.id %>">Open project</a>
+          <% } else if (!['submitted','rejected','archived'].includes(project.state)) { %><a href="<%= cmsUrl('/projects/' + project.id) %>">Open CMS workspace</a>
+          <% } else { %>Awaiting availability<% } %>
+        </td>
+      </tr><% } %></tbody>
+    </table></div>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<%- include('partials/page-header', { heading: title, subline: project.name, ghost: 'reports' }) %>
+<section class="page-section stack">
+  <p><a href="<%= basePath %>/projects/<%= project.id %>">Back to project</a></p>
+  <div class="card stack">
+    <h2>Directory traffic</h2>
+    <p><%= reports.views %> views · <%= reports.clicks %> clicks</p>
+    <h2>Domain check</h2>
+    <p><%= reports.check?.error || (reports.check?.checked_at ? 'Checked ' + date(reports.check.checked_at) : 'Pending') %></p>
+    <h2>Abuse reports</h2>
+    <% if (!reports.abuse.length) { %><p>No reports received.</p><% } else { %>
+      <ul><% for (const report of reports.abuse) { %><li><%= report.reason %> · <%= report.status %> · <%= date(report.created_at) %></li><% } %></ul>
+    <% } %>
+  </div>
+</section>
+<%- include('partials/footer') %>

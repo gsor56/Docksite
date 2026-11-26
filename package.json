@@ -45,10 +45,12 @@
     "express-rate-limit": "8.7.5",
     "express-session": "1.19.0",
     "morgan": "1.12.1",
+    "ipaddr.js": "2.5.0",
     "multer": "2.5.0",
     "nodemailer": "10.6.1",
     "qrcode": "1.5.4",
     "zod": "4.6.7"
+    "tldts": "7.6.1",
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

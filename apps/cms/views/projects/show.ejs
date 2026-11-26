@@ -1,0 +1,75 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<%- include('partials/page-header', { heading: project.name, subline: 'State: ' + project.state.replaceAll('_', ' '), ghost: 'projects' }) %>
+<% const projectPath = basePath + '/projects/' + project.id; %>
+<section class="page-section stack">
+  <div class="btn-row">
+    <a class="btn btn-secondary" href="<%= projectPath %>/reports">View reports</a>
+    <% if (listing?.status === 'published') { %><a class="btn btn-secondary" href="<%= platformUrl('/tools/' + listing.slug) %>">View listing</a><% } %>
+  </div>
+  <% if (project.review_reason) { %><p class="alert"><%= project.review_reason %></p><% } %>
+  <ol class="how-it-works">
+    <li><span class="step-number">1</span><p>Owner review</p></li>
+    <li><span class="step-number">2</span><p>Choose a domain</p></li>
+    <li><span class="step-number">3</span><p>Verify and publish</p></li>
+  </ol>
+  <% if (project.state === 'approved') { %>
+    <div class="grid">
+      <form class="card stack" method="post" action="<%= projectPath %>/domain">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="type" value="subdomain">
+        <h2>Docksite subdomain</h2>
+        <label class="label">Name before .<%= suffix %><input class="input" name="address" minlength="3" maxlength="40" required></label>
+        <button class="btn">Choose subdomain</button>
+      </form>
+      <form class="card stack" method="post" action="<%= projectPath %>/domain">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="type" value="custom">
+        <h2>Custom domain</h2>
+        <label class="label">Hostname of the approved tool<input class="input" name="address" maxlength="253" required></label>
+        <button class="btn">Choose custom domain</button>
+      </form>
+    </div>
+  <% } %>
+  <% if (domain) { %>
+    <div class="card stack">
+      <h2>Domain status</h2>
+      <p class="metadata break"><%= domain.hostname %></p>
+      <% if (projectsDemo && domain.type === 'subdomain') { %><p>This is the subdomain that would be created.</p><% } %>
+      <% if (domain.type === 'custom') { %><p>Add a TXT record at <code class="break">_docksite.<%= domain.hostname %></code> with the value <code class="break"><%= domain.verification_token %></code>.</p><% } %>
+      <p>Put this line in <code>/.well-known/docksite.txt</code> on the approved tool host.</p>
+      <code class="break"><%= domain.ownership_value %></code>
+      <p><%= domain.verified_at ? 'Verified ' + date(domain.verified_at) : 'Verification pending' %></p>
+      <% if (domain.check_error) { %><p><%= domain.check_error %></p><% } %>
+      <% if (project.state === 'domain_chosen') { %>
+        <form method="post" action="<%= projectPath %>/verify">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn">Verify domain</button>
+        </form>
+      <% } %>
+    </div>
+  <% } %>
+  <% if (['domain_chosen','live'].includes(project.state)) { %>
+    <div class="card stack">
+      <h2>Project token</h2>
+      <p>Use the token as a bearer credential for <code>/api/projects/<%= project.id %>/reports</code>.</p>
+      <% for (const token of tokens) { %><p class="metadata"><%= token.prefix %> · <%= token.revoked_at ? 'Revoked' : 'Active' %><% if (token.last_used_at) { %> · Last used <%= date(token.last_used_at) %><% } %></p><% } %>
+      <form class="btn-row" method="post" action="<%= projectPath %>/token">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn" name="action" value="rotate">Rotate token</button>
+        <button class="btn btn-secondary" name="action" value="revoke">Revoke token</button>
+      </form>
+    </div>
+  <% } %>
+  <% if (project.state !== 'archived') { %>
+    <form class="card stack" method="post" action="<%= projectPath %>/edit">
+      <h2>Listing editor</h2>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('partials/project-fields', { project }) %>
+      <% if (domain && project.state !== 'suspended') { %><label class="check-label"><input type="checkbox" name="change_domain">Request a different domain</label><% } %>
+      <p class="muted">A change to the tool URL or domain goes back to owner review.</p>
+      <button class="btn">Save listing</button>
+    </form>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

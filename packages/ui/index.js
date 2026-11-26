@@ -35,6 +35,8 @@ export function configureApp(app, scope, appDirectory) {
     const basePath = req.baseUrl;
     res.locals.basePath = basePath;
     res.locals.scope = scope;
+    res.locals.projectsEnabled = config.PROJECTS_ENABLED;
+    res.locals.projectsDemo = config.PROJECTS_DEMO;
     res.locals.user = null;
     res.locals.flash = null;
     res.locals.csrfToken = '';

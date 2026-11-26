@@ -1,0 +1,11 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<%- include('partials/page-header', { heading: title, ghost: 'token' }) %>
+<section class="page-section">
+  <div class="card stack">
+    <p>Copy this token now. Docksite stores its hash and cannot display the token again.</p>
+    <code class="break"><%= token %></code>
+    <p><a class="btn btn-secondary" href="<%= returnUrl %>">Back to project</a></p>
+  </div>
+</section>
+<%- include('partials/footer') %>

@@ -1,4 +1,5 @@
 import express from 'express';
+import { config } from '@docksite/config';
 import { configureApp, finishApp } from '@docksite/ui';
 import { createCmsApp } from '../cms/app.js';
 import { createLinkApp } from '../tools/link-shortener/app.js';
@@ -10,10 +11,12 @@ import tools from './routes/tools.js';
 import api from './routes/api.js';
 import seo from './routes/seo.js';
 import information from './routes/information.js';
+import projects, { projectTokenApi } from './routes/projects.js';
 
 export function createPlatformApp({ localGateway = true } = {}) {
   const app = express();
   app.set('json spaces', 2);
+  if (config.PROJECTS_ENABLED) app.use(projectTokenApi);
   if (localGateway) {
     const cms = createCmsApp();
     const shortener = createLinkApp();
@@ -35,6 +38,7 @@ export function createPlatformApp({ localGateway = true } = {}) {
           .render('errors/404', { title: 'Tool not found', error: 'This tool is unavailable.' })
       : next(),
   );
+  if (config.PROJECTS_ENABLED) app.use(projects);
   app.use(auth, pages, tools, api, seo, information);
   finishApp(app);
   return app;
