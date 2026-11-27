@@ -10,6 +10,9 @@ import {
   listingFor,
   ownedProject,
   projectById,
+  publishingPaused,
+  queueProjectDns,
+  requirePublishingAvailable,
   verifySelection,
   withdrawProject,
 } from '@docksite/db/repositories/projects';
@@ -76,6 +79,7 @@ export function publishListing(project, domain, actor) {
 function claimJob(projectId) {
   return db
     .transaction(() => {
+      if (publishingPaused()) return null;
       const timestamp = Date.now();
       const entry = db
         .prepare(
@@ -97,10 +101,13 @@ function claimJob(projectId) {
 function finishJob(job, recordId) {
   db.transaction(() => {
     const current = domainFor(job.project_id);
-    if (current?.lease_until !== job.lease_until) return;
+    if (current?.id !== job.id || current.lease_until !== job.lease_until) return;
     const project = projectById(job.project_id);
     if (job.dns_action === 'remove') {
-      audit(null, 'dns.removed', 'project', project.id, { hostname: job.hostname });
+      audit(null, 'dns.removed', 'project', project.id, {
+        hostname: job.hostname,
+        record_id: current.dns_record_id,
+      });
       if (['rejected', 'archived'].includes(project.state)) {
         db.prepare('DELETE FROM project_domains WHERE id=?').run(job.id);
         return;
@@ -110,7 +117,12 @@ function finishJob(job, recordId) {
       ).run(job.id);
       return;
     }
-    if (current.dns_action === 'remove') {
+    if (!current.dns_record_id)
+      audit(null, 'dns.created', 'project', project.id, {
+        hostname: job.hostname,
+        record_id: recordId,
+      });
+    if (current.dns_action === 'remove' || publishingPaused() || !config.PROJECTS_ENABLED) {
       db.prepare('UPDATE project_domains SET dns_record_id=?,lease_until=NULL WHERE id=?').run(
         recordId,
         job.id,
@@ -121,7 +133,6 @@ function finishJob(job, recordId) {
     db.prepare(
       'UPDATE project_domains SET dns_record_id=?,dns_action=NULL,lease_until=NULL,retry_at=NULL,check_error=NULL WHERE id=?',
     ).run(recordId, job.id);
-    audit(null, 'dns.created', 'project', project.id, { hostname: job.hostname });
   }).immediate();
 }
 
@@ -151,6 +162,7 @@ export async function reconcileProjectDns(projectId, provider = dns) {
 }
 
 export async function verifyAndPublish(id, actor, { verify = check, provider = dns } = {}) {
+  requirePublishingAvailable();
   const project = ownedProject(id, actor);
   if (project.state === 'live') return project;
   const domain = domainFor(id);
@@ -160,10 +172,7 @@ export async function verifyAndPublish(id, actor, { verify = check, provider = d
   db.transaction(() => {
     const verified = verifySelection(id, actor, project, domain);
     if (verified.type === 'custom') publishListing(projectById(id), verified, actor);
-    else
-      db.prepare("UPDATE project_domains SET dns_action='publish',retry_at=NULL WHERE id=?").run(
-        verified.id,
-      );
+    else queueProjectDns(verified);
   }).immediate();
   await reconcileProjectDns(id, provider);
   return projectById(id);
@@ -173,6 +182,7 @@ export function restoreProject(id, actor) {
   return db
     .transaction(() => {
       ensureReviewer(actor);
+      requirePublishingAvailable();
       const project = projectById(id);
       if (!project) throw new HttpError(404, 'Project not found.');
       if (project.state !== 'suspended' || !findUser(project.owner_id)?.is_active)
@@ -194,6 +204,7 @@ export async function archiveOwnedProject(id, actor, provider = dns) {
 }
 
 export async function checkLiveProject(id, verify = check) {
+  if (publishingPaused()) return;
   const project = projectById(id);
   const domain = domainFor(id);
   if (project?.state !== 'live' || !domain) return;
@@ -222,7 +233,7 @@ export function startProjectWorker() {
   if (!projectsInstalled()) return;
   let busy = false;
   async function run() {
-    if (busy) return;
+    if (busy || publishingPaused()) return;
     busy = true;
     try {
       const timestamp = Date.now();

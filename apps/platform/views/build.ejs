@@ -6,7 +6,7 @@
     <% if (!user) { %>
       <div class="empty-state product-card"><%- include('partials/dock-mark') %><div class="empty-state-copy"><p><a href="/login">Login</a> or <a href="/register">register</a> to submit a project.</p><a class="btn" href="/login">Login</a></div></div>
     <% } else { %>
-      <% if (projectsEnabled) { %><p><a class="btn" href="/projects/submit">Submit a working project</a></p><% } %>
+      <% if (projectsPaused) { %><p class="alert">New project submissions are paused.</p><% } else if (projectsEnabled) { %><p><a class="btn" href="/projects/submit">Submit a working project</a></p><% } %>
       <form class="card stack product-card" method="post" action="/build">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <% if (projectsEnabled) { %><h2>Suggest a tool</h2><% } %>

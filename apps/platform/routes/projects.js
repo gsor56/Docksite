@@ -12,6 +12,7 @@ import {
   acceptProjectToken,
   projectReports,
   projectsFor,
+  requirePublishingAvailable,
   submitProject,
 } from '@docksite/db/repositories/projects';
 import { reportForm, report } from '../controllers/information.js';
@@ -29,10 +30,12 @@ const privatePage = (req, res, next) => {
 router.get('/projects', requireUser, privatePage, (req, res) =>
   res.render('projects/index', { title: 'Projects', projects: projectsFor(req.user.id) }),
 );
-router.get('/projects/submit', requireUser, privatePage, (req, res) =>
-  res.render('projects/submit', { title: 'Submit a project for review' }),
-);
+router.get('/projects/submit', requireUser, privatePage, (req, res) => {
+  requirePublishingAvailable();
+  res.render('projects/submit', { title: 'Submit a project for review' });
+});
 router.post('/projects/submit', requireUser, privatePage, ipLimit, userLimit, async (req, res) => {
+  requirePublishingAvailable();
   const input = projectInput(req.body);
   await validateRepository(input.repo_url);
   submitProject(input, req.user);

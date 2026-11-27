@@ -14,7 +14,8 @@
     <li><span class="step-number">2</span><p>Choose a domain</p></li>
     <li><span class="step-number">3</span><p>Verify and publish</p></li>
   </ol>
-  <% if (project.state === 'approved') { %>
+  <% if (projectsPaused) { %><p class="alert">Managed publishing is paused.</p><% } %>
+  <% if (project.state === 'approved' && !projectsPaused) { %>
     <div class="grid">
       <form class="card stack" method="post" action="<%= projectPath %>/domain">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -37,14 +38,15 @@
       <h2>Domain status</h2>
       <p class="metadata break"><%= domain.hostname %></p>
       <% if (projectsDemo && domain.type === 'subdomain') { %><p>This is the subdomain that would be created.</p><% } %>
-      <% if (domain.type === 'custom') { %><p>Add a TXT record at <code class="break">_docksite.<%= domain.hostname %></code> with the value <code class="break"><%= domain.verification_token %></code>.</p><% } %>
+      <% if (domain.type === 'custom') { %><p>Attach <code><%= domain.hostname %></code> to the tool at your hosting provider. Confirm it opens over HTTPS with a valid certificate, then add the TXT record below.</p><p>Add a TXT record at <code class="break">_docksite.<%= domain.hostname %></code> with the value <code class="break"><%= domain.verification_token %></code>.</p><% } %>
+      <% if (!projectsDemo && domain.type === 'subdomain') { %><p>Keep your approved tool online over HTTPS. When this address is active, Docksite serves it over HTTPS and redirects visitors to your tool.</p><% } %>
       <p>Put this line in <code>/.well-known/docksite.txt</code> on the approved tool host.</p>
       <code class="break"><%= domain.ownership_value %></code>
       <p><%= domain.verified_at ? 'Verified ' + date(domain.verified_at) : 'Verification pending' %></p>
       <% if (domain.dns_action === 'publish') { %><p>DNS activation is pending.</p><% } %>
       <% if (domain.dns_action === 'remove') { %><p>DNS removal is pending.</p><% } %>
       <% if (domain.check_error) { %><p><%= domain.check_error %></p><% } %>
-      <% if (project.state === 'domain_chosen') { %>
+      <% if (project.state === 'domain_chosen' && !projectsPaused) { %>
         <form method="post" action="<%= projectPath %>/verify">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <button class="btn">Verify and publish</button>

@@ -67,7 +67,7 @@ export function changeState(project, state, actor, reason = null) {
   audit(actor, 'project.' + state, 'project', project.id, { from: project.state });
 }
 
-function reserved(label) {
+export function reservedProjectLabel(label) {
   return Boolean(db.prepare('SELECT 1 FROM reserved_slugs WHERE slug=?').get(label));
 }
 
@@ -81,7 +81,7 @@ function listingSlug(name) {
     .replace(/-$/, '');
   const available = (slug) =>
     allowedLabel(slug) &&
-    !reserved(slug) &&
+    !reservedProjectLabel(slug) &&
     !projectBySlug(slug) &&
     !db.prepare('SELECT 1 FROM tools WHERE slug=?').get(slug);
   if (available(base)) return base;
@@ -95,6 +95,7 @@ function listingSlug(name) {
 export function submitProject(input, actor) {
   return db
     .transaction(() => {
+      requirePublishingAvailable();
       if (!findUser(actor.id)?.is_active) throw new HttpError(403, 'Account unavailable.');
       const count = db
         .prepare(
@@ -134,10 +135,104 @@ export function ensureReviewer(actor) {
     throw new HttpError(403, 'Only the owner can review projects.');
 }
 
+export const publishingPaused = () =>
+  db.prepare("SELECT value FROM settings WHERE key='managed_publishing_paused'").get()?.value ===
+  '1';
+
+export function requirePublishingAvailable() {
+  if (publishingPaused()) throw new HttpError(409, 'Managed publishing is paused.');
+}
+
+export const managedDnsRecords = () =>
+  db
+    .prepare(
+      `SELECT project_id,hostname,target,dns_record_id AS record_id,dns_action AS pending_action,check_error
+      FROM project_domains WHERE type='subdomain' AND (dns_record_id IS NOT NULL OR dns_action IS NOT NULL)
+      ORDER BY hostname`,
+    )
+    .all();
+
+export function setPublishingPaused(actor, paused) {
+  return db
+    .transaction(() => {
+      ensureReviewer(actor);
+      if (publishingPaused() !== paused) {
+        const timestamp = now();
+        db.prepare(
+          `INSERT INTO settings (key,value,updated_by,created_at,updated_at) VALUES ('managed_publishing_paused',?,?,?,?)
+          ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_by=excluded.updated_by,updated_at=excluded.updated_at`,
+        ).run(paused ? '1' : '0', actor.id ?? null, timestamp, timestamp);
+        audit(actor, paused ? 'publishing.paused' : 'publishing.resumed', 'admin', null);
+      }
+      return { paused, records: managedDnsRecords() };
+    })
+    .immediate();
+}
+
+export function dnsJobDomain(job, actions = [job.dns_action]) {
+  const current = domainFor(job.project_id);
+  if (
+    !current ||
+    current.type !== 'subdomain' ||
+    current.id !== job.id ||
+    current.hostname !== job.hostname ||
+    current.target !== job.target ||
+    current.ownership_value !== job.ownership_value ||
+    current.lease_until !== job.lease_until ||
+    !job.lease_until ||
+    job.lease_until <= Date.now() ||
+    !actions.includes(current.dns_action)
+  )
+    throw new HttpError(409, 'The managed DNS operation is no longer current.');
+  return current;
+}
+
+export function rememberCreatedDnsRecord(job, recordId, zoneId) {
+  db.transaction(() => {
+    const domain = dnsJobDomain(job, ['publish', 'remove']);
+    if (domain.dns_record_id)
+      throw new HttpError(409, 'This project already has a tracked DNS record.');
+    db.prepare('UPDATE project_domains SET dns_record_id=? WHERE id=?').run(recordId, domain.id);
+    audit(null, 'dns.created', 'project', domain.project_id, {
+      hostname: domain.hostname,
+      zone_id: zoneId,
+      record_id: recordId,
+    });
+  }).immediate();
+}
+
+export const recordedDnsOrigin = (domain, zoneId) =>
+  Boolean(
+    db
+      .prepare(
+        `SELECT 1 FROM audit_log WHERE entity_type='project' AND entity_id=? AND action='dns.created'
+        AND json_extract(details,'$.record_id')=? AND json_extract(details,'$.hostname')=?
+        AND json_extract(details,'$.zone_id')=?`,
+      )
+      .get(domain.project_id, domain.dns_record_id, domain.hostname, zoneId),
+  );
+
+export function queueProjectDns(domain) {
+  if (
+    !domain.dns_record_id &&
+    !domain.dns_action &&
+    db
+      .prepare(
+        "SELECT COUNT(*) AS count FROM project_domains WHERE type='subdomain' AND (dns_record_id IS NOT NULL OR dns_action IS NOT NULL)",
+      )
+      .get().count >= config.PROJECT_DNS_RECORD_LIMIT
+  )
+    throw new HttpError(409, 'The managed DNS record limit has been reached.');
+  db.prepare("UPDATE project_domains SET dns_action='publish',retry_at=NULL WHERE id=?").run(
+    domain.id,
+  );
+}
+
 export function approveProject(id, actor) {
   return db
     .transaction(() => {
       ensureReviewer(actor);
+      requirePublishingAvailable();
       const project = requireProject(id);
       if (project.state !== 'submitted' && project.state !== 'approved')
         throw new HttpError(409, 'Only submitted projects can be approved.');
@@ -208,13 +303,14 @@ export function acceptProjectToken(id, value) {
 export function chooseProjectDomain(id, actor, body) {
   return db
     .transaction(() => {
+      requirePublishingAvailable();
       const project = ownedProject(id, actor);
       if (project.state !== 'approved')
         throw new HttpError(409, 'This project needs approval before choosing a domain.');
       const chosen = domainInput(body, project);
       if (
         chosen.label &&
-        (reserved(chosen.label) ||
+        (reservedProjectLabel(chosen.label) ||
           db
             .prepare(
               'SELECT 1 FROM tools WHERE subdomain=? AND (project_id IS NULL OR project_id<>?)',
@@ -323,6 +419,7 @@ export function editProject(id, actor, input, changeDomain = false) {
 export function verifySelection(id, actor, snapshot, domain) {
   return db
     .transaction(() => {
+      requirePublishingAvailable();
       const project = ownedProject(id, actor);
       const current = domainFor(id);
       if (

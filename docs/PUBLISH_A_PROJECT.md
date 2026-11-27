@@ -12,12 +12,19 @@ Open **My projects** from your dashboard to see the decision. When the owner app
 
 ## 2. Choose an address
 
-| Option             | What to do                                                                                                                                                                                                |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Docksite subdomain | Choose an available name, such as `sample-tool` for `sample-tool.ds.tech`. Use 3–40 letters, digits or hyphens. Start and end with a letter or digit. Docksite creates the DNS record after verification. |
-| Custom domain      | Choose the hostname in your approved HTTPS URL. Add the TXT record the workspace shows at `_docksite.<your-hostname>`. Keep that record in place while the listing is live.                               |
+| Option             | What to do                                                                                                                                                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docksite subdomain | Choose one available label, such as `sample-tool` for `sample-tool.docksite.dpdns.org`. Use 3–40 letters, digits or hyphens. Start and end with a letter or digit. Docksite configures DNS and serves an HTTPS redirect to the approved tool URL.    |
+| Custom domain      | Add the exact hostname to your tool in your hosting provider's settings. Check the certificate and verify the tool works over HTTPS. Submit that HTTPS URL and add the TXT value shown at `_docksite.<your-hostname>`. Keep the TXT record in place. |
 
 Save the project token somewhere private if you want to use the reports API. The CMS displays it once. The TXT value and ownership file are separate from that credential.
+
+### Examples for a custom domain
+
+- **GitHub Pages.** Verify a domain you own in GitHub. In the site's **Settings → Pages**, enter `tool.example.com` as the custom domain. Create a DNS-only CNAME from that hostname to `YOUR-ACCOUNT.github.io`. Wait for the certificate, turn on **Enforce HTTPS**, then open `https://tool.example.com/.well-known/docksite.txt` and check the deployed file. [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+- **Netlify.** In **Domain management**, add `tool.example.com` to the site. For a DNS zone you manage elsewhere, create the CNAME shown by Netlify, typically from that hostname to `YOUR-SITE.netlify.app`. Wait for Netlify to provision HTTPS, then open the site and its ownership file using the custom hostname. [Netlify external DNS](https://docs.netlify.com/manage/domains/configure-domains/configure-external-dns/)
+
+For a Docksite-issued address, use the tool's working HTTPS URL in your submission. The developer's own hostname serves the tool and its certificate. Docksite's redirect service needs its own TLS coverage for the issued address.
 
 ## 3. Verify and publish
 

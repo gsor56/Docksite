@@ -80,6 +80,7 @@ const schema = z.object({
     .default('')
     .transform((value) => value.toLowerCase()),
   PROJECT_LIMIT: integer(5, 100),
+  PROJECT_DNS_RECORD_LIMIT: integer(25, 1000),
   PROJECT_CHECK_INTERVAL_SECONDS: integer(300, 86400),
   CLOUDFLARE_DNS_ZONE_ID: z.union([z.literal(''), z.string().regex(/^[0-9a-f]{32}$/i)]).default(''),
   CLOUDFLARE_DNS_TOKEN: z.string().default(''),

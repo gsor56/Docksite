@@ -714,8 +714,8 @@ export const docArticles = {
             section('Choose an address', [
               'Pick a name for a free .' +
                 config.PROJECT_DOMAIN_SUFFIX +
-                ' subdomain or use the hostname in your approved tool URL. Docksite manages the DNS for its subdomains.',
-              'For your own domain, add the TXT record shown in the workspace at _docksite.<your-hostname>. Keep the record in place while the project is live.',
+                ' subdomain or use the hostname in your approved tool URL. Docksite sets up DNS and HTTPS for its subdomains and redirects visitors to the approved tool.',
+              'For your own domain, add the exact hostname to your tool in your hosting provider’s settings and confirm it opens over HTTPS with a valid certificate. Add the TXT record shown in the workspace at _docksite.<your-hostname> and keep it while the project is live.',
             ]),
             section('Prove ownership and publish', [
               'Serve the exact ownership line shown in the workspace at /.well-known/docksite.txt on your tool host. The file must be public over HTTPS. Keep tool redirects on the same registered domain.',

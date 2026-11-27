@@ -7,6 +7,7 @@ import { config } from '@docksite/config';
 import { origin, platformUrl, cmsUrl } from '@docksite/config/urls';
 import { requireSchema } from '@docksite/db';
 import { platformName, publicSettings } from '@docksite/db/repositories/settings';
+import { publishingPaused } from '@docksite/db/repositories/projects';
 import { ownerExists } from '@docksite/db/repositories/users';
 import { authentication } from '@docksite/auth';
 import { csrf } from '@docksite/auth/csrf';
@@ -36,6 +37,7 @@ export function configureApp(app, scope, appDirectory) {
     res.locals.basePath = basePath;
     res.locals.scope = scope;
     res.locals.projectsEnabled = config.PROJECTS_ENABLED;
+    res.locals.projectsPaused = config.PROJECTS_ENABLED && publishingPaused();
     res.locals.projectsDemo = config.PROJECTS_DEMO;
     res.locals.user = null;
     res.locals.flash = null;

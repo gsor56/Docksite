@@ -279,40 +279,73 @@ test('verification requires HTTPS, an ownership file and custom DNS proof', asyn
     );
 });
 
+async function dnsFixture() {
+  const { config } = await import('@docksite/config');
+  const actor = db.prepare("SELECT id FROM users WHERE username='project-outsider'").get();
+  const project = repository.submitProject(
+    { ...submission, name: 'DNS safety fixture', tagline: 'Disposable test project' },
+    actor,
+  );
+  repository.approveProject(project.id, { operator: 'demo-reviewer' });
+  const previous = config.PROJECT_DOMAIN_SUFFIX;
+  try {
+    config.PROJECT_DOMAIN_SUFFIX = 'docksite.dpdns.org';
+    repository.chooseProjectDomain(project.id, actor, { type: 'subdomain', address: project.slug });
+  } finally {
+    config.PROJECT_DOMAIN_SUFFIX = previous;
+  }
+  db.prepare(
+    "UPDATE project_domains SET target=?,verified_at=?,dns_action='publish',lease_until=? WHERE project_id=?",
+  ).run('redirect.example.com', new Date().toISOString(), Date.now() + 60000, project.id);
+  return repository.domainFor(project.id);
+}
+
 test('managed DNS adapter rejects collisions and only removes its own records', async () => {
   const { cloudflareDnsProvider } = await import('@docksite/utils/dns-provider');
-  const domain = {
-    project_id: 7,
-    type: 'subdomain',
-    hostname: 'demo.ds.tech',
-    target: 'redirect.example.com',
-    ownership_value: 'example-proof',
-  };
+  const domain = await dnsFixture();
+  const zoneId = '1'.repeat(32);
   const owned = {
     id: 'a'.repeat(32),
     name: domain.hostname,
     type: 'CNAME',
     content: domain.target,
-    comment: 'docksite-project:7:' + repository.hashToken(domain.ownership_value).slice(0, 24),
+    proxied: false,
+    comment:
+      'docksite-project:' +
+      domain.project_id +
+      ':' +
+      repository.hashToken(domain.ownership_value).slice(0, 24),
   };
   const foreign = { ...owned, id: 'b'.repeat(32), comment: 'another record' };
   let records = [foreign];
   const removed = [];
+  let creates = 0;
   const provider = cloudflareDnsProvider({
-    suffix: 'ds.tech',
+    suffix: 'docksite.dpdns.org',
     target: domain.target,
-    zoneId: '1'.repeat(32),
+    zoneId,
     token: 'example',
     request: async (url, options) => {
-      const path = new URL(url).pathname;
-      let result = { name: 'ds.tech' };
+      const { pathname: path, searchParams } = new URL(url);
+      assert(path.startsWith('/client/v4/zones/' + zoneId));
+      assert.equal(options.redirect, 'error');
+      let result = { name: 'docksite.dpdns.org' };
       if (path.endsWith('/dns_records')) {
         if (options.method === 'POST') {
-          assert.equal(JSON.parse(options.body).comment, owned.comment);
+          const input = JSON.parse(options.body);
+          assert.equal(input.name, domain.hostname);
+          assert.equal(input.proxied, false);
+          assert.equal(input.comment, owned.comment);
+          creates++;
           records.push(owned);
           result = owned;
-        } else result = records;
+        } else {
+          assert.equal(searchParams.get('name'), domain.hostname);
+          result = records;
+        }
       }
+      if (path.includes('/dns_records/') && !options.method)
+        result = records.find((record) => record.id === path.split('/').at(-1));
       if (options.method === 'DELETE') {
         const id = path.split('/').at(-1);
         removed.push(id);
@@ -322,13 +355,149 @@ test('managed DNS adapter rejects collisions and only removes its own records', 
     },
   });
   await assert.rejects(provider.ensure(domain), /Another DNS record/);
+  records = [{ ...owned, id: foreign.id }];
+  await assert.rejects(provider.ensure(domain), /Another DNS record/);
+  assert.equal(creates, 0);
   records = [];
   assert.equal(await provider.ensure(domain), owned.id);
+  assert.equal(repository.domainFor(domain.project_id).dns_record_id, owned.id);
+  assert(
+    repository.projectAudit(domain.project_id).some((entry) => {
+      const facts = JSON.parse(entry.details);
+      return (
+        entry.action === 'dns.created' &&
+        facts.record_id === owned.id &&
+        facts.hostname === domain.hostname
+      );
+    }),
+  );
   assert.equal(await provider.ensure(domain), owned.id);
+  assert.equal(creates, 1);
   records.push(foreign);
-  await provider.remove(domain);
+  db.prepare("UPDATE project_domains SET dns_action='remove' WHERE id=?").run(domain.id);
+  await provider.remove(repository.domainFor(domain.project_id));
   assert.deepEqual(removed, [owned.id]);
   assert.deepEqual(records, [foreign]);
+  db.prepare('DELETE FROM project_domains WHERE id=?').run(domain.id);
+});
+
+test('Cloudflare mutations cannot touch the apex CNAME, reserved names or deeper hostnames', async () => {
+  const { cloudflareDnsProvider } = await import('@docksite/utils/dns-provider');
+  const domain = await dnsFixture();
+  const suffix = 'docksite.dpdns.org';
+  const apex = {
+    id: 'c'.repeat(32),
+    name: suffix,
+    content: 'ingress.bot-hosting.cloud',
+    type: 'CNAME',
+    proxied: false,
+  };
+  const original = { ...apex };
+  const requests = [];
+  const provider = cloudflareDnsProvider({
+    suffix,
+    target: apex.content,
+    zoneId: '2'.repeat(32),
+    token: 'example',
+    request: async (url, { method = 'GET' }) => {
+      const path = new URL(url).pathname;
+      requests.push({ path, method });
+      const result = path.endsWith('/' + apex.id)
+        ? {
+            ...apex,
+            comment:
+              'docksite-project:' +
+              domain.project_id +
+              ':' +
+              repository.hashToken(domain.ownership_value).slice(0, 24),
+          }
+        : { name: suffix };
+      return { ok: true, json: async () => ({ success: true, result }) };
+    },
+  });
+  const set = db.prepare(
+    'UPDATE project_domains SET hostname=?,target=?,dns_record_id=?,dns_action=? WHERE id=?',
+  );
+  for (const hostname of [
+    suffix,
+    'www.' + suffix,
+    'admin.' + suffix,
+    'login.' + suffix,
+    'two.labels.' + suffix,
+  ]) {
+    set.run(hostname, apex.content, null, 'publish', domain.id);
+    await assert.rejects(
+      provider.ensure(repository.domainFor(domain.project_id)),
+      /reserved or outside/,
+    );
+    set.run(hostname, apex.content, apex.id, 'remove', domain.id);
+    await assert.rejects(
+      provider.remove(repository.domainFor(domain.project_id)),
+      /reserved or outside/,
+    );
+  }
+  assert.deepEqual(requests, []);
+  set.run(domain.hostname, apex.content, apex.id, 'remove', domain.id);
+  await assert.rejects(provider.remove(repository.domainFor(domain.project_id)), /operator review/);
+  assert.equal(requests.length, 1);
+  repository.audit(null, 'dns.created', 'project', domain.project_id, {
+    hostname: domain.hostname,
+    zone_id: '2'.repeat(32),
+    record_id: apex.id,
+  });
+  await assert.rejects(provider.remove(repository.domainFor(domain.project_id)), /operator review/);
+  assert(requests.some(({ path }) => path.endsWith('/' + apex.id)));
+  assert(requests.every(({ method }) => method === 'GET'));
+  assert.deepEqual(apex, original);
+  db.prepare('DELETE FROM project_domains WHERE id=?').run(domain.id);
+});
+
+test('the managed DNS limit counts both tracked records and pending allocations', async () => {
+  const { config } = await import('@docksite/config');
+  const actor = db.prepare("SELECT id FROM users WHERE username='project-developer'").get();
+  const { verifyAndPublish } = await import('@docksite/utils/project-publishing');
+  const previousLimit = config.PROJECT_DNS_RECORD_LIMIT;
+  config.PROJECT_DNS_RECORD_LIMIT = repository.managedDnsRecords().length + 1;
+  let requests = 0;
+  const options = {
+    verify: async () => {},
+    provider: {
+      async ensure() {
+        requests++;
+        throw new Error('Provider unavailable in the fixture.');
+      },
+    },
+  };
+  const make = (name) => {
+    const project = repository.submitProject(
+      { ...submission, name, tagline: 'DNS limit test' },
+      actor,
+    );
+    repository.approveProject(project.id, { operator: 'demo-reviewer' });
+    repository.chooseProjectDomain(project.id, actor, { type: 'subdomain', address: project.slug });
+    return project;
+  };
+  const first = make('DNS pending fixture');
+  const second = make('DNS blocked fixture');
+  try {
+    await verifyAndPublish(first.id, actor, options);
+    assert.equal(repository.domainFor(first.id).dns_action, 'publish');
+    assert.equal(repository.domainFor(first.id).dns_record_id, null);
+    await assert.rejects(verifyAndPublish(second.id, actor, options), /record limit/);
+    assert.equal(repository.domainFor(second.id).dns_action, null);
+    assert.equal(repository.domainFor(second.id).verified_at, null);
+    assert.equal(requests, 1);
+  } finally {
+    config.PROJECT_DNS_RECORD_LIMIT = previousLimit;
+    db.prepare('DELETE FROM project_domains WHERE project_id IN (?,?)').run(first.id, second.id);
+    for (const project of [first, second])
+      repository.reviewProject(
+        project.id,
+        { operator: 'demo-reviewer' },
+        'archived',
+        'Fixture complete.',
+      );
+  }
 });
 
 test('account controls protect credentials, revoke other sessions and erase an account with live projects', async () => {
