@@ -25,9 +25,11 @@ The review recipient is configured privately. SMTP remains unset, so owner revie
 - Tool subdomains use the configured base domain and require real hosting, DNS and certificates.
 - The platform starts from root index.js and honors the assigned SERVER_PORT. Bot-Hosting can run the platform, CMS mount and tool mounts as one Node.js process.
 - Release `7c613da` is live with a configurable redirect from the former platform hostname. Privacy and Terms describe live behavior and include contact placeholders and the temporary public address notice. [Domain setup and rollback](DOMAIN_SWAP.md)
+- Local managed publishing work adds exact DNS record tracking, protected-name checks, a deployment-wide record cap, the signed pause command, and a laptop CLI view for awaiting and approved projects. The hosted release has managed publishing off. Stage 1 needs a signed operator API configuration and an HTTPS redirect ingress covering the test hostname. [Operator controls](ADMIN.md) · [DNS workflow](PROJECT_LIFECYCLE.md)
 
 ## Checks actually run
 
+- All 41 tests, lint and formatting passed for the managed publishing changes. Mocked Cloudflare tests covered the apex CNAME, reserved names, deeper hostnames, ownership checks and the record cap. A signed loopback CLI run with disposable data printed both request lists after TOTP authentication.
 - The launch verification passed all 36 tests on Node 24.15.0. Playwright exercised feature-off pages and the HTTPS demo with disposable SQLite and mock DNS. It checked the submission limits, publishing guide, operator panel and CLI commands, project permissions, and account lifecycle. A connection check confirmed that the local panel rejects connections via the machine’s LAN addresses.
 - A consistent SQLite and project backup was verified before testing. The redacted repository and Git scan found documentation placeholders and formatting matches. The app `.env` is ignored.
 - Migration 006 applied to the development database. A second run reported up to date and foreign_key_check found zero violations.

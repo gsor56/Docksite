@@ -63,6 +63,8 @@ Set `PROJECTS_DEMO=true` and choose a fresh `PROJECTS_DEMO_DATA_DIR` in the app 
 
 Enable the operator API separately with `ADMIN_API_ENABLED=true`, a private prefix and a random signing key. Set a loopback API port for use over SSH where the host supports it. The separate local panel and CLI use CLI-created operator accounts with TOTP. [Admin setup and threat model](docs/ADMIN.md)
 
+Run `node tools/admin-local/cli.js requests my-operator` from the repository to see waiting and approved projects together. If an incident requires a pause, use `pause-publishing` with the same operator or the dashboard button. The pause keeps the tracked DNS records in place and lists them for review. [Operator commands](docs/ADMIN.md)
+
 ## Crawler discovery
 
 `/sitemap.xml` and `/llms.txt` list public indexable pages, including published tool pages, categories and releases. `/robots.txt` allows every user agent to crawl the site. `/humans.txt` describes the project and credits its source. `/robot.txt` and `/human.txt` redirect to the standard names.

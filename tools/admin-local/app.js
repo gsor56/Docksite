@@ -116,6 +116,14 @@ export function createLocalAdminApp({ operators, api, port }) {
     ]);
     res.render('dashboard', { title: 'Admin dashboard', totals, projects: review.projects });
   });
+  app.get('/publishing', async (req, res) => {
+    const publishing = await api(req.session.operator, '/publishing');
+    res.render('publishing', { title: 'Managed publishing', ...publishing });
+  });
+  app.post('/publishing/pause', async (req, res) => {
+    await api(req.session.operator, '/publishing/pause', {});
+    res.redirect(303, '/publishing');
+  });
   app.get('/projects', async (req, res) => {
     const filters = parse(
       z.object({

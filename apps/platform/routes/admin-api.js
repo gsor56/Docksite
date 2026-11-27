@@ -8,11 +8,19 @@ import {
   adminDashboard,
   adminProject,
   adminProjects,
+  adminRequests,
   adminUsers,
   consumeAdminNonce,
   withAdminAudit,
 } from '@docksite/db/repositories/admin';
-import { audit, approveProject, reviewProject } from '@docksite/db/repositories/projects';
+import {
+  audit,
+  approveProject,
+  managedDnsRecords,
+  publishingPaused,
+  reviewProject,
+  setPublishingPaused,
+} from '@docksite/db/repositories/projects';
 import { updateAccountAccess } from '@docksite/db/repositories/accounts';
 import { findUser } from '@docksite/db/repositories/users';
 import { projectStates, verifyAdminRequest } from '@docksite/utils/admin-protocol';
@@ -120,6 +128,25 @@ export function createAdminApi({ loopback = false } = {}) {
       demo: config.PROJECTS_DEMO,
     }),
   );
+  router.get('/requests', (req, res) => {
+    const { page } = parse(z.strictObject({ page: pageSchema }), req.query);
+    res.json(
+      withAdminAudit(req.adminActor, 'requests_viewed', 'admin', null, () => adminRequests(page)),
+    );
+  });
+  router.get('/publishing', (req, res) =>
+    res.json(
+      withAdminAudit(req.adminActor, 'publishing_viewed', 'admin', null, () => ({
+        paused: publishingPaused(),
+        records: managedDnsRecords(),
+      })),
+    ),
+  );
+  router.post('/publishing/:action', (req, res) => {
+    parse(z.strictObject({}), req.body);
+    const action = parse(z.enum(['pause', 'resume']), req.params.action);
+    res.json(setPublishingPaused(req.adminActor, action === 'pause'));
+  });
   router.get('/projects', (req, res) => {
     const options = parse(projectQuery, req.query);
     res.json(

@@ -1,0 +1,23 @@
+<%- include('partials/start') %>
+<section class="page-section stack">
+  <p class="alert"><%= paused ? 'Managed publishing is paused. Existing DNS records stay in place.' : 'Managed publishing is active.' %></p>
+  <% if (!paused) { %>
+    <form method="post" action="/publishing/pause">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-secondary">Pause managed publishing</button>
+    </form>
+  <% } %>
+  <h2>Managed DNS records</h2>
+  <% if (!records.length) { %><p>No managed records or pending DNS actions.</p><% } %>
+  <% for (const record of records) { %>
+    <article class="card stack">
+      <h3 class="break"><%= record.hostname %></h3>
+      <p><a href="/projects/<%= record.project_id %>">Project <%= record.project_id %></a></p>
+      <p class="break"><%= record.target %></p>
+      <p class="break"><%= record.record_id || 'Record ID pending' %></p>
+      <% if (record.pending_action) { %><p>Pending action: <%= record.pending_action %></p><% } %>
+      <% if (record.check_error) { %><p><%= record.check_error %></p><% } %>
+    </article>
+  <% } %>
+</section>
+<%- include('partials/end') %>

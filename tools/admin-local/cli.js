@@ -15,6 +15,9 @@ const commands = [
   'dashboard',
   'projects',
   'queue',
+  'requests',
+  'pause-publishing',
+  'resume-publishing',
   'project',
   'approve',
   'reject',
@@ -79,12 +82,33 @@ async function run(operators) {
   if (!(await operators.authenticate(username, password, code)))
     throw new Error('The credentials or one-time code were not accepted.');
   if (
-    ['remove', 'disable-user'].includes(command) &&
+    ['remove', 'disable-user', 'resume-publishing'].includes(command) &&
     !(await operators.confirmPassword(username, await prompt('Repeat password to confirm')))
   )
     throw new Error('The password was not accepted.');
 
   const api = createAdminClient();
+  if (command === 'requests') {
+    const number = value ? parse(idSchema, value) : 1;
+    const { waiting, approved } = await api(username, '/requests?page=' + number);
+    for (const [title, group] of [
+      ['Awaiting review', waiting],
+      ['Approved requests', approved],
+    ]) {
+      const pages = Math.max(1, Math.ceil(group.total / group.limit));
+      console.log(title + ' (' + group.total + ') · page ' + group.page + ' of ' + pages);
+      if (group.projects.length)
+        console.table(
+          group.projects.map(({ id, name, owner, state }) => ({
+            id,
+            project: JSON.stringify(name),
+            developer: owner,
+            state: state.replaceAll('_', ' '),
+          })),
+        );
+    }
+    return;
+  }
   let path = '/dashboard';
   let body;
   if (command === 'projects' || command === 'queue')
@@ -102,6 +126,10 @@ async function run(operators) {
   if (command === 'users') path = '/users?page=' + (value ? parse(idSchema, value) : 1);
   if (command === 'disable-user') {
     path = '/users/' + parse(idSchema, value) + '/disable';
+    body = {};
+  }
+  if (command === 'pause-publishing' || command === 'resume-publishing') {
+    path = '/publishing/' + (command === 'pause-publishing' ? 'pause' : 'resume');
     body = {};
   }
   if (mutations.includes(command)) {

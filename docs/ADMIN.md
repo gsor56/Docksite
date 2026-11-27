@@ -34,12 +34,15 @@ node tools/admin-local/server.js
 
 Open `http://127.0.0.1:4700` and use the operator password and a fresh authenticator code. Dashboard shows totals by listing state, the review queue and abuse-report counts. Project detail shows the current review, pending DNS work and audit trail. Removing a project or disabling a user requires password re-entry. Staff open abuse-report details in the CMS.
 
+**Past seven days** on the dashboard shows actual submission, approval, abuse report and new health check failure counts for the previous seven days. The panel calculates this report when you open the dashboard.
+
 The CLI prompts for the same factors. Each invocation needs an unused authenticator code. `remove` and `disable-user` prompt for the password again.
 
 ```sh
 node tools/admin-local/cli.js dashboard my-operator
 node tools/admin-local/cli.js projects my-operator "calendar" submitted
 node tools/admin-local/cli.js queue my-operator
+node tools/admin-local/cli.js requests my-operator
 node tools/admin-local/cli.js project my-operator 12
 node tools/admin-local/cli.js approve my-operator 12
 node tools/admin-local/cli.js reject my-operator 12 "The submitted tool URL is unavailable."
@@ -51,11 +54,29 @@ node tools/admin-local/cli.js disable-user my-operator 6
 node tools/admin-local/cli.js audit my-operator 12
 ```
 
+**Requests** shows two lists in one terminal command. **Awaiting review** contains submitted projects. **Approved requests** contains approved projects, projects setting up a domain and published projects. Pass a page number after the operator name to find older requests.
+
+## Pause managed publishing
+
+Select **Pause managed publishing** on the local dashboard or run this command in the laptop terminal.
+
+```sh
+node tools/admin-local/cli.js pause-publishing my-operator
+```
+
+The pause persists in SQLite and returns the managed DNS inventory with project IDs, hostnames, record IDs and pending work. Existing records remain in place. New submissions, approvals, verification and queued DNS work pause. Moderation can still hide a listing, and a Cloudflare request already in flight can finish.
+
+Review the pending actions before resuming. The resume command requires the operator password again.
+
+```sh
+node tools/admin-local/cli.js resume-publishing my-operator
+```
+
 Project removal archives the listing and queues DNS removal. Suspension also removes the directory entry and queues cleanup. Restore requires completed cleanup and puts the project back into verification. Disabling a user revokes sessions and suspends their approved or live managed projects. The last owner is protected. For a demo, enable `PROJECTS_DEMO` and use a disposable data directory and separate signing key, then point the panel at the demo API.
 
 ## Signed requests and threat model
 
-- The API exposes dashboard totals, project list/search/detail, approve/reject/suspend/restore/remove, user list/disable and audit reads. Each authenticated operation is recorded with an operator name and time.
+- The API exposes dashboard totals, project list/search/detail, request lists, publishing status and controls, approve/reject/suspend/restore/remove, user list/disable and audit reads. Each operation is protected by the signed API. Changes are recorded with the operator name and time.
 - The client signs the method, raw path and query, Unix timestamp in seconds, random nonce, operator name and SHA-256 digest of the raw body using HMAC-SHA256. Requests must be within 30 seconds of server time. SQLite consumes nonces across processes and restarts. The API rejects cookies and rate-limits calls to 40 per minute per IP.
 - The unpredictable URL reduces incidental discovery. The signing key authorizes all operator actions. A person or process holding that key can call the API without the local panel. Keep the listener private where possible, restrict key access, and rotate the signing key and prefix together after suspected exposure.
 - The panel binds to `127.0.0.1` and validates Host, enforces local CSRF and restrictive browser headers, and uses a ten-minute session with an absolute expiry. The local database stores password hashes and TOTP enrollment keys. It records the last used TOTP step to reject replay. The operator database and enrollment image both need private filesystem access.

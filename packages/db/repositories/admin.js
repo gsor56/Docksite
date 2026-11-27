@@ -1,7 +1,7 @@
 import { db } from '../index.js';
 import { HttpError } from '@docksite/utils/http';
 import { projectStates } from '@docksite/utils/admin-protocol';
-import { audit } from './projects.js';
+import { audit, publishingPaused } from './projects.js';
 
 const reviewFilter = `(p.state IN ('submitted','suspended') OR d.check_error IS NOT NULL OR EXISTS (
   SELECT 1 FROM abuse_reports r WHERE r.project_id=p.id AND r.status IN ('open','in-review'))) `;
@@ -37,10 +37,23 @@ export function adminDashboard() {
   const queue = db
     .prepare(`SELECT COUNT(*) AS total FROM ${projectSource} WHERE ${reviewFilter}`)
     .get().total;
-  return { states, queue, reports };
+  const since = new Date(Date.now() - 7 * 86400000).toISOString();
+  const weekly = db
+    .prepare(
+      `SELECT
+        COUNT(CASE WHEN action='project.submitted' THEN 1 END) AS submitted,
+        COUNT(CASE WHEN action='project.approved' THEN 1 END) AS approved,
+        COUNT(CASE WHEN action='domain.check_failed' THEN 1 END) AS check_failures
+      FROM audit_log WHERE created_at>=?`,
+    )
+    .get(since);
+  weekly.reports = db
+    .prepare('SELECT COUNT(*) AS total FROM abuse_reports WHERE created_at>=?')
+    .get(since).total;
+  return { states, queue, reports, weekly, publishingPaused: publishingPaused() };
 }
 
-export function adminProjects({ search, state, review, page }) {
+export function adminProjects({ search, state, review, page, approved = false }) {
   const conditions = [];
   const params = [];
   if (search) {
@@ -54,6 +67,7 @@ export function adminProjects({ search, state, review, page }) {
     conditions.push('p.state=?');
     params.push(state);
   }
+  if (approved) conditions.push("p.state IN ('approved','domain_chosen','live')");
   if (review) conditions.push(reviewFilter);
   const from = `FROM ${projectSource} ${conditions.length ? 'WHERE ' + conditions.join(' AND ') : ''}`;
   const total = db.prepare('SELECT COUNT(*) AS total ' + from).get(...params).total;
@@ -62,6 +76,11 @@ export function adminProjects({ search, state, review, page }) {
     .all(...params, adminPageSize, (page - 1) * adminPageSize);
   return { projects, total, page, limit: adminPageSize };
 }
+
+export const adminRequests = (page) => ({
+  waiting: adminProjects({ state: 'submitted', page }),
+  approved: adminProjects({ approved: true, page }),
+});
 
 export function adminProject(id) {
   const project = db.prepare(`SELECT ${projectFields} FROM ${projectSource} WHERE p.id=?`).get(id);

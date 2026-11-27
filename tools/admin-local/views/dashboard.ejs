@@ -1,6 +1,15 @@
 <%- include('partials/start') %>
 <section class="page-section stack">
   <% if (totals.demo) { %><p class="alert">Demo server. DNS and ownership checks are simulated.</p><% } %>
+  <% if (typeof totals.publishingPaused === 'boolean') { %><div class="btn-row">
+    <a href="/publishing">Managed DNS records<%= totals.publishingPaused ? ' · publishing paused' : '' %></a>
+    <% if (!totals.publishingPaused) { %>
+      <form method="post" action="/publishing/pause">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-secondary">Pause managed publishing</button>
+      </form>
+    <% } %>
+  </div><% } %>
   <div class="admin-summary">
     <div class="card"><h2>Projects by state</h2><dl class="admin-totals">
       <% for (const [state, total] of Object.entries(totals.states)) { %><div><dt><%= stateName(state) %></dt><dd><%= total %></dd></div><% } %>
@@ -13,5 +22,14 @@
   </div>
   <div class="section-heading"><h2>Review queue (<%= totals.queue %>)</h2><a href="/projects?review=1">Open queue</a></div>
   <%- include('partials/projects-table') %>
+  <% if (totals.weekly) { %><div class="card">
+    <h2>Past seven days</h2>
+    <dl class="admin-totals">
+      <div><dt>Submissions</dt><dd><%= totals.weekly.submitted %></dd></div>
+      <div><dt>Approvals</dt><dd><%= totals.weekly.approved %></dd></div>
+      <div><dt>Abuse reports</dt><dd><%= totals.weekly.reports %></dd></div>
+      <div><dt>New health check failures</dt><dd><%= totals.weekly.check_failures %></dd></div>
+    </dl>
+  </div><% } %>
 </section>
 <%- include('partials/end') %>

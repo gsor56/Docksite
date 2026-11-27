@@ -250,6 +250,9 @@ test('the local panel enforces TOTP, CSRF and password re-entry', async () => {
   const html = await dashboard.text();
   assert.match(html, /Demo panel listing/);
   assert.match(html, /Demo server/);
+  assert.match(html, /Past seven days/);
+  assert.match(html, /Pause managed publishing/);
+  assert.equal((await client.request('/publishing/pause', { method: 'POST' })).status, 403);
   const path = '/projects/' + project.id;
   const list = await client.request('/projects?search=panel&state=submitted');
   assert.equal(list.status, 200);
@@ -268,6 +271,11 @@ test('the local panel enforces TOTP, CSRF and password re-entry', async () => {
   );
   assert.equal(projects.projectById(project.id).state, 'archived');
   assert.match(await (await client.request(path)).text(), /admin\.remove/);
+  const pause = await client.post('/publishing/pause', {}, '/publishing');
+  assert.equal(pause.status, 303);
+  assert.equal(pause.headers.get('location'), '/publishing');
+  assert.match(await (await client.request('/publishing')).text(), /Managed publishing is paused/);
+  await api(operator, '/publishing/resume', {});
   const disablePath = '/users/' + users.other.id + '/disable';
   assert.equal(
     (await client.post(disablePath, { current_password: 'wrong-password' }, '/users')).status,
@@ -279,6 +287,88 @@ test('the local panel enforces TOTP, CSRF and password re-entry', async () => {
   );
   assert.equal((await client.post('/logout', {}, '/')).status, 303);
   assert.equal((await client.request('/projects')).headers.get('location'), '/login');
+});
+
+test('signed requests lists and panic control preserve managed DNS while work is paused', async () => {
+  const { config } = await import('@docksite/config');
+  const { createAdminListener } = await import('../apps/platform/routes/admin-api.js');
+  const { verifyAndPublish, reconcileProjectDns } =
+    await import('@docksite/utils/project-publishing');
+  const base = await listen(createAdminListener());
+  const operatorApi = createAdminClient({ endpoint: base + prefix, secret });
+  const { insertUser } = await import('@docksite/db/repositories/users');
+  const requester = insertUser({
+    username: 'demo-requester',
+    email: 'demo-requester@example.com',
+    passwordHash: await bcrypt.hash(randomBytes(18).toString('hex'), 4),
+    role: 'user',
+  });
+  const pending = submit('Demo awaiting review', requester);
+  const approved = submit('Demo approved requests', requester);
+  const approvedPath = '/projects/' + approved.id;
+  await operatorApi(operator, approvedPath + '/approve', {});
+  assert.equal((await fetch(base + prefix + '/requests')).status, 401);
+  const initial = await operatorApi(operator, '/requests');
+  assert(initial.waiting.projects.some(({ id }) => id === pending.id));
+  assert(!initial.waiting.projects.some(({ id }) => id === approved.id));
+  assert(
+    initial.approved.projects.some(({ id, state }) => id === approved.id && state === 'approved'),
+  );
+  projects.chooseProjectDomain(approved.id, requester, {
+    type: 'subdomain',
+    address: approved.slug,
+  });
+  await verifyAndPublish(approved.id, requester);
+  const current = projects.domainFor(approved.id);
+  const live = await operatorApi(operator, '/requests?page=1');
+  assert(live.approved.projects.some(({ id, state }) => id === approved.id && state === 'live'));
+  assert((await operatorApi(operator, '/dashboard')).weekly.approved >= 1);
+  const paused = await operatorApi(operator, '/publishing/pause', {});
+  assert.equal(paused.paused, true);
+  assert(
+    paused.records.some(
+      ({ project_id, hostname, record_id }) =>
+        project_id === approved.id &&
+        hostname === current.hostname &&
+        record_id === current.dns_record_id,
+    ),
+  );
+  try {
+    assert.equal((await operatorApi(operator, '/publishing')).paused, true);
+    const saved = new Database(config.DATABASE_PATH, { readonly: true });
+    try {
+      assert.equal(
+        saved.prepare("SELECT value FROM settings WHERE key='managed_publishing_paused'").get()
+          .value,
+        '1',
+      );
+    } finally {
+      saved.close();
+    }
+    assert.equal((await operatorApi(operator, approvedPath)).state, 'live');
+    assert.equal((await fetch(platform + '/tools/' + approved.slug)).status, 200);
+    await assert.rejects(operatorApi(operator, '/projects/' + pending.id + '/approve', {}), {
+      status: 409,
+      message: 'Managed publishing is paused.',
+    });
+    await operatorApi(operator, approvedPath + '/suspend', {});
+    assert.equal(projects.domainFor(approved.id).dns_action, 'remove');
+    let deletes = 0;
+    await reconcileProjectDns(approved.id, {
+      async remove() {
+        deletes++;
+      },
+    });
+    assert.equal(deletes, 0);
+    assert.equal(projects.domainFor(approved.id).dns_record_id, current.dns_record_id);
+    assert.equal((await fetch(platform + '/tools/' + approved.slug)).status, 404);
+    assert.equal(config.PROJECTS_ENABLED, true);
+  } finally {
+    await operatorApi(operator, '/publishing/resume', {});
+    await reconcileProjectDns(approved.id);
+  }
+  assert.equal(projects.domainFor(approved.id).dns_record_id, null);
+  assert.equal((await operatorApi(operator, '/publishing')).paused, false);
 });
 
 test('admin API rejects disallowed addresses and limits repeated requests', async () => {
