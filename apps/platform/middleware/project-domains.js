@@ -11,7 +11,7 @@ export function projectDomainGateway(req, res, next) {
     .prepare(
       `SELECT d.dns_record_id,p.approved_tool_url,p.state,u.is_active
     FROM project_domains d JOIN projects p ON p.id=d.project_id JOIN users u ON u.id=p.owner_id
-    WHERE d.type='subdomain' AND d.hostname=?`,
+    WHERE d.type='subdomain' AND d.dns_mode IS NULL AND d.hostname=?`,
     )
     .get(host);
   if (!domain) return next();

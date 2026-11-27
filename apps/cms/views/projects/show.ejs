@@ -21,6 +21,7 @@
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="type" value="subdomain">
         <h2>Docksite subdomain</h2>
+        <% if (dnsMode === 'github-pages') { %><p>Serve the approved repository from its default GitHub Pages URL first.</p><% } %>
         <label class="label">Name before .<%= suffix %><input class="input" name="address" minlength="3" maxlength="40" required></label>
         <button class="btn">Choose subdomain</button>
       </form>
@@ -39,17 +40,26 @@
       <p class="metadata break"><%= domain.hostname %></p>
       <% if (projectsDemo && domain.type === 'subdomain') { %><p>This is the subdomain that would be created.</p><% } %>
       <% if (domain.type === 'custom') { %><p>Attach <code><%= domain.hostname %></code> to the tool at your hosting provider. Confirm it opens over HTTPS with a valid certificate, then add the TXT record below.</p><p>Add a TXT record at <code class="break">_docksite.<%= domain.hostname %></code> with the value <code class="break"><%= domain.verification_token %></code>.</p><% } %>
-      <% if (!projectsDemo && domain.type === 'subdomain') { %><p>Keep your approved tool online over HTTPS. When this address is active, Docksite serves it over HTTPS and redirects visitors to your tool.</p><% } %>
-      <p>Put this line in <code>/.well-known/docksite.txt</code> on the approved tool host.</p>
+      <% if (domain.dns_mode === 'github-pages') { %>
+        <ol class="stack">
+          <li>Add <code>.well-known/docksite.txt</code> to your Pages source with the line below. Include <code>.nojekyll</code> for a plain static site. Select <strong>Verify Pages site</strong> before attaching the hostname.</li>
+          <li>In the approved GitHub repository, open <strong>Settings → Pages → Custom domain</strong> and save <code class="break"><%= domain.hostname %></code>.</li>
+          <li>Return here and select <strong>Create DNS record</strong>. Docksite creates a DNS-only CNAME to <code class="break"><%= domain.target %></code>.</li>
+          <li>Wait for GitHub to issue a certificate and enable <strong>Enforce HTTPS</strong> when it appears. Your host must accept the exact hostname and serve it with a valid certificate. Docksite checks HTTPS and the ownership file before it publishes.</li>
+        </ol>
+      <% } else { %>
+        <% if (!projectsDemo && domain.type === 'subdomain') { %><p>Keep your approved tool online over HTTPS. When this address is active, Docksite serves it over HTTPS and redirects visitors to your tool.</p><% } %>
+        <p>Put this line in <code>/.well-known/docksite.txt</code> on the approved tool host.</p>
+      <% } %>
       <code class="break"><%= domain.ownership_value %></code>
-      <p><%= domain.verified_at ? 'Verified ' + date(domain.verified_at) : 'Verification pending' %></p>
-      <% if (domain.dns_action === 'publish') { %><p>DNS activation is pending.</p><% } %>
+      <p><%= domain.verified_at ? (domain.dns_mode === 'github-pages' ? 'Pages origin verified ' : 'Verified ') + date(domain.verified_at) : 'Verification pending' %></p>
+      <% if (domain.dns_action === 'publish') { %><p><%= domain.dns_mode === 'github-pages' ? 'Waiting for DNS and HTTPS verification.' : 'DNS activation is pending.' %></p><% } %>
       <% if (domain.dns_action === 'remove') { %><p>DNS removal is pending.</p><% } %>
       <% if (domain.check_error) { %><p><%= domain.check_error %></p><% } %>
       <% if (project.state === 'domain_chosen' && !projectsPaused) { %>
         <form method="post" action="<%= projectPath %>/verify">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn">Verify and publish</button>
+          <button class="btn"><%= domain.dns_mode === 'github-pages' ? (!domain.verified_at ? 'Verify Pages site' : domain.dns_record_id ? 'Check HTTPS and publish' : 'Create DNS record') : 'Verify and publish' %></button>
         </form>
       <% } %>
     </div>

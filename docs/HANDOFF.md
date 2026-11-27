@@ -25,7 +25,8 @@ The review recipient is configured privately. SMTP remains unset, so owner revie
 - Tool subdomains use the configured base domain and require real hosting, DNS and certificates.
 - The platform starts from root index.js and honors the assigned SERVER_PORT. Bot-Hosting can run the platform, CMS mount and tool mounts as one Node.js process.
 - Release `7c613da` is live with a configurable redirect from the former platform hostname. Privacy and Terms describe live behavior and include contact placeholders and the temporary public address notice. [Domain setup and rollback](DOMAIN_SWAP.md)
-- Local managed publishing work adds exact DNS record tracking, protected-name checks, a deployment-wide record cap, the signed pause command, and a laptop CLI view for awaiting and approved projects. The approved signing key and private API prefix are saved in Bot-Hosting’s secret settings, with matching settings in the laptop operator folder. The live API and managed publishing are off. The Bot-Hosting edge failed a TLS preflight for `test-tool.docksite.dpdns.org`, so Stage 1 still needs an HTTPS redirect ingress for that hostname. [Operator controls](ADMIN.md) · [DNS workflow](PROJECT_LIFECYCLE.md)
+- Managed publishing tracks exact DNS record IDs, protects reserved names, caps records and provides a signed pause command. The laptop CLI shows awaiting and approved projects. The signing key and private API prefix are saved in Bot-Hosting’s secret settings and in the laptop operator folder. The live API and managed publishing are off pending the scoped trial. [Operator controls](ADMIN.md)
+- Migration 010 adds GitHub Pages delivery for the scoped trial. GitHub Pages serves TLS for the issued test hostname. Docksite verifies the default Pages origin, the exact Pages binding and the custom hostname before publishing. A verified SQLite backup is retained outside the repo and on the host. [DNS workflow](PROJECT_LIFECYCLE.md)
 
 ## Checks actually run
 

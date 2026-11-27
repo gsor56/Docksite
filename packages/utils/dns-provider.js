@@ -28,6 +28,7 @@ export function cloudflareDnsProvider({
   token = config.CLOUDFLARE_DNS_TOKEN,
   suffix = config.PROJECT_DOMAIN_SUFFIX,
   target = config.PROJECT_DNS_TARGET,
+  allowedHostname = config.PROJECT_DNS_ALLOWED_HOSTNAME,
   request = fetch,
 } = {}) {
   let matchingZone;
@@ -70,6 +71,7 @@ export function cloudflareDnsProvider({
     const label = host.endsWith(ending) ? host.slice(0, -ending.length) : '';
     if (
       !allowedLabel(label) ||
+      (allowedHostname && host !== allowedHostname) ||
       label === 'www' ||
       reservedProjectLabel(label) ||
       host === config.BASE_DOMAIN ||
@@ -120,7 +122,7 @@ export function cloudflareDnsProvider({
     async ensure(job) {
       const domain = checkedJob(job, 'publish');
       if (!target || domain.target !== target)
-        throw new HttpError(503, 'The managed redirect target needs operator configuration.');
+        throw new HttpError(503, 'The managed DNS target needs operator configuration.');
       const signal = AbortSignal.timeout(35000);
       await checkZone(signal);
       const existing = await records(domain.hostname, signal);

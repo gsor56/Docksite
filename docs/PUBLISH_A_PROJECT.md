@@ -14,7 +14,7 @@ Open **My projects** from your dashboard to see the decision. When the owner app
 
 | Option             | What to do                                                                                                                                                                                                                                           |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Docksite subdomain | Choose one available label, such as `sample-tool` for `sample-tool.docksite.dpdns.org`. Use 3–40 letters, digits or hyphens. Start and end with a letter or digit. Docksite configures DNS and serves an HTTPS redirect to the approved tool URL.    |
+| Docksite subdomain | Choose one available label, such as `sample-tool` for `sample-tool.docksite.dpdns.org`. Use 3–40 letters, digits or hyphens. Start and end with a letter or digit. Docksite creates the DNS record. The workspace shows how HTTPS is served.         |
 | Custom domain      | Add the exact hostname to your tool in your hosting provider's settings. Check the certificate and verify the tool works over HTTPS. Submit that HTTPS URL and add the TXT value shown at `_docksite.<your-hostname>`. Keep the TXT record in place. |
 
 Save the project token somewhere private if you want to use the reports API. The CMS displays it once. The TXT value and ownership file are separate from that credential.
@@ -24,13 +24,22 @@ Save the project token somewhere private if you want to use the reports API. The
 - **GitHub Pages.** Verify a domain you own in GitHub. In the site's **Settings → Pages**, enter `tool.example.com` as the custom domain. Create a DNS-only CNAME from that hostname to `YOUR-ACCOUNT.github.io`. Wait for the certificate, turn on **Enforce HTTPS**, then open `https://tool.example.com/.well-known/docksite.txt` and check the deployed file. [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
 - **Netlify.** In **Domain management**, add `tool.example.com` to the site. For a DNS zone you manage elsewhere, create the CNAME shown by Netlify, typically from that hostname to `YOUR-SITE.netlify.app`. Wait for Netlify to provision HTTPS, then open the site and its ownership file using the custom hostname. [Netlify external DNS](https://docs.netlify.com/manage/domains/configure-domains/configure-external-dns/)
 
-For a Docksite-issued address, use the tool's working HTTPS URL in your submission. The developer's own hostname serves the tool and its certificate. Docksite's redirect service needs its own TLS coverage for the issued address.
+For a Docksite redirect address, use the tool’s working HTTPS URL in your submission. Docksite’s redirect service serves HTTPS on the issued address. Your tool stays on its own host.
+
+### Docksite subdomains with GitHub Pages
+
+Follow these steps when the workspace offers GitHub Pages for your Docksite subdomain. GitHub Pages must accept the exact issued hostname and serve it with a valid certificate.
+
+1. Publish the repository on Pages and submit its default HTTPS URL, such as `https://YOUR-ACCOUNT.github.io/YOUR-REPO/`, with the trailing slash.
+2. Choose the Docksite subdomain in the CMS. Publish the provided line at `.well-known/docksite.txt` in the site's source and select **Verify Pages site**. For a plain static site served from a branch, include an empty `.nojekyll` file so GitHub serves the ownership file.
+3. In that repository, open **Settings → Pages → Custom domain** and save the exact hostname shown in the CMS. Return to the CMS and select **Create DNS record**. Docksite checks the Pages binding and creates a DNS-only CNAME from that hostname to `YOUR-ACCOUNT.github.io`.
+4. Wait for DNS and for GitHub to issue the certificate. Select **Enforce HTTPS** in Pages once available. Docksite checks the site and ownership file over HTTPS on the issued hostname before it publishes. Use **Check HTTPS and publish** to retry from the workspace. [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
 
 ## 3. Verify and publish
 
 On your tool host, serve the exact line from **Domain status** as plain text at `/.well-known/docksite.txt`. It must be publicly accessible without signing in. For a custom domain, wait for the TXT record to appear in DNS.
 
-Return to the workspace and select **Verify and publish**. When the project says **Live**, use **View listing** to check its directory card and landing page. A managed subdomain can stay pending while DNS activation retries. Demo mode uses a path on the local Docksite instance and displays the proposed subdomain.
+For a redirect address or your own domain, return to the workspace and select **Verify and publish**. When the project says **Live**, use **View listing** to check its directory card and landing page. A managed subdomain can stay pending while DNS activation retries. Demo mode uses a path on the local Docksite instance and displays the proposed subdomain.
 
 ## 4. Maintain the listing
 

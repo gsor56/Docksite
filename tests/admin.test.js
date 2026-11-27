@@ -43,7 +43,7 @@ before(async () => {
   const { config } = await import('@docksite/config');
   const database = await import('@docksite/db');
   db = database.db;
-  assert.equal(database.migrate().length, 9);
+  assert.equal(database.migrate().length, 10);
   assert.equal(database.migrate().length, 0);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
   const snapshot = new Database(':memory:');

@@ -75,6 +75,11 @@ const schema = z.object({
   PROJECTS_DEMO: flag(),
   PROJECTS_DEMO_DATA_DIR: z.string().min(1).default('./storage/projects-demo'),
   PROJECT_DOMAIN_SUFFIX: projectHost.default('ds.tech').transform((value) => value.toLowerCase()),
+  PROJECT_DNS_MODE: z.enum(['redirect', 'github-pages']).default('redirect'),
+  PROJECT_DNS_ALLOWED_HOSTNAME: z
+    .union([z.literal(''), projectHost])
+    .default('')
+    .transform((value) => value.toLowerCase()),
   PROJECT_DNS_TARGET: z
     .union([z.literal(''), projectHost])
     .default('')
@@ -148,6 +153,8 @@ if (config.PROJECTS_DEMO) {
   Object.assign(config, {
     PROJECTS_ENABLED: true,
     URL_MODE: 'path',
+    PROJECT_DNS_MODE: 'redirect',
+    PROJECT_DNS_ALLOWED_HOSTNAME: '',
     DATABASE_PATH: demoDatabase,
     UPLOAD_DIR: demoUploads,
     SMTP_HOST: '',

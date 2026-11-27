@@ -54,6 +54,19 @@ export function githubRepository(value) {
   return 'https://github.com' + path;
 }
 
+export function githubPagesOrigin(project) {
+  const [, owner, name] = new URL(githubRepository(project.repo_url)).pathname.split('/');
+  const hostname = owner.toLowerCase() + '.github.io';
+  const path = name.toLowerCase() === hostname ? '/' : '/' + name + '/';
+  const tool = httpsUrl(project.approved_tool_url);
+  if (tool.hostname !== hostname || tool.pathname !== path || tool.search || tool.hash)
+    throw new HttpError(
+      422,
+      'Use the default GitHub Pages URL for the approved repository, including its trailing slash.',
+    );
+  return tool;
+}
+
 const projectSchema = z.object({
   name: z.string().trim().min(2).max(100),
   description: z.string().trim().min(20).max(12000),
@@ -104,10 +117,19 @@ export function domainInput(body, project) {
       422,
       'Choose a name with 3 to 40 letters, digits or hyphens and no prohibited words.',
     );
+  const hostname = label + '.' + config.PROJECT_DOMAIN_SUFFIX;
+  if (config.PROJECT_DNS_ALLOWED_HOSTNAME && hostname !== config.PROJECT_DNS_ALLOWED_HOSTNAME)
+    throw new HttpError(409, 'This trial allows only its configured managed hostname.');
+  if (config.PROJECT_DNS_MODE === 'github-pages') {
+    const url = githubPagesOrigin(project);
+    if (url.hostname !== config.PROJECT_DNS_TARGET)
+      throw new HttpError(422, 'This trial uses the configured GitHub Pages account.');
+    return { type, label, hostname, target: url.hostname, dnsMode: 'github-pages' };
+  }
   return {
     type,
     label,
-    hostname: label + '.' + config.PROJECT_DOMAIN_SUFFIX,
+    hostname,
     target: config.PROJECT_DNS_TARGET || config.BASE_DOMAIN,
   };
 }

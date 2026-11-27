@@ -69,6 +69,7 @@ router.get('/projects/:id', (req, res) => {
     tokens: tokenHistory(project.id),
     listing: listingFor(project.id),
     suffix: config.PROJECT_DOMAIN_SUFFIX,
+    dnsMode: config.PROJECT_DNS_MODE,
   });
 });
 router.get('/projects/:id/reports', (req, res) => {
@@ -87,8 +88,11 @@ router.post('/projects/:id/domain', writeLimit, (req, res) => {
 router.post('/projects/:id/verify', writeLimit, async (req, res) => {
   const id = projectId(req);
   const project = await verifyAndPublish(id, req.user);
-  req.session.flash =
-    project.state === 'live' ? 'Project published.' : 'DNS activation is pending.';
+  const domain = domainFor(id);
+  if (project.state === 'live') req.session.flash = 'Project published.';
+  else if (domain?.dns_mode === 'github-pages' && !domain.dns_action)
+    req.session.flash = 'Pages site verified. Add your custom hostname in GitHub Pages.';
+  else req.session.flash = 'DNS and HTTPS activation are pending.';
   res.redirect(route(res, id));
 });
 router.post('/projects/:id/edit', writeLimit, async (req, res) => {

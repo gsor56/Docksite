@@ -1,6 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile, access } from 'node:fs/promises';
 import bcrypt from 'bcrypt';
 import { Client, prepareEnvironment } from './helpers.js';
@@ -21,7 +22,7 @@ before(async () => {
   const { config } = await import('@docksite/config');
   const database = await import('@docksite/db');
   db = database.db;
-  assert.equal(database.migrate().length, 8);
+  assert.equal(database.migrate().length, 9);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
   const { insertUser } = await import('@docksite/db/repositories/users');
   const passwordHash = await bcrypt.hash(password, 4);
@@ -497,6 +498,146 @@ test('the managed DNS limit counts both tracked records and pending allocations'
         'archived',
         'Fixture complete.',
       );
+  }
+});
+
+test('GitHub Pages waits for exact binding and HTTPS before publishing its managed CNAME', async () => {
+  const { config } = await import('@docksite/config');
+  const { createGitHubPagesChecks } = await import('@docksite/utils/project-network');
+  const { cloudflareDnsProvider } = await import('@docksite/utils/dns-provider');
+  const { insertUser } = await import('@docksite/db/repositories/users');
+  const { reconcileProjectDns, restoreProject, verifyAndPublish } =
+    await import('@docksite/utils/project-publishing');
+  const developer = insertUser({
+    username: 'pages-fixture',
+    email: 'pages-fixture@example.com',
+    passwordHash: await bcrypt.hash(randomBytes(20).toString('hex'), 4),
+  });
+  const staff = { operator: 'demo-reviewer' };
+  const local = {
+    PROJECT_DNS_MODE: 'github-pages',
+    PROJECT_DNS_TARGET: 'example.github.io',
+    PROJECT_DNS_ALLOWED_HOSTNAME: 'pages-test.docksite.dpdns.org',
+    PROJECT_DOMAIN_SUFFIX: 'docksite.dpdns.org',
+  };
+  const old = Object.fromEntries(Object.keys(local).map((key) => [key, config[key]]));
+  Object.assign(config, local);
+  const source = 'https://example.github.io/published-project/';
+  let boundHost = null;
+  let prefix = '';
+  let validCertificate = false;
+  let creates = 0;
+  let removes = 0;
+  let record;
+  try {
+    const project = repository.submitProject(
+      {
+        ...submission,
+        repo_url: 'https://github.com/example/published-project',
+        name: 'Pages managed fixture',
+        tool_url: source,
+        tagline: 'Disposable Pages fixture',
+      },
+      developer,
+    );
+    repository.approveProject(project.id, staff);
+    assert.throws(
+      () =>
+        repository.chooseProjectDomain(project.id, developer, {
+          type: 'subdomain',
+          address: 'other-label',
+        }),
+      /only its configured managed hostname/,
+    );
+    repository.chooseProjectDomain(project.id, developer, {
+      type: 'subdomain',
+      address: 'pages-test',
+    });
+    const domain = repository.domainFor(project.id);
+    const pagesChecks = createGitHubPagesChecks({
+      request: async (url, limit) => {
+        if (url.hostname === 'example.github.io') {
+          if (url.pathname.includes('docksite-binding-')) {
+            const probe = url.pathname.slice('/published-project'.length);
+            assert.match(probe, /^\/\.well-known\/docksite-binding-[a-f0-9-]{36}$/);
+            assert.equal(limit, 0);
+            if (!boundHost) return { status: 404 };
+            const scheme = validCertificate ? 'https://' : 'http://';
+            return { status: 301, location: scheme + boundHost + prefix + probe };
+          }
+          assert([source, source + '.well-known/docksite.txt'].includes(url.href));
+          return { status: 200, body: domain.ownership_value };
+        }
+        assert.equal(url.hostname, domain.hostname);
+        assert.equal(url.protocol, 'https:');
+        return { status: validCertificate ? 200 : 404, body: domain.ownership_value };
+      },
+    });
+    const zoneId = '3'.repeat(32);
+    const provider = cloudflareDnsProvider({
+      zoneId,
+      token: 'example',
+      request: async (url, options) => {
+        const path = new URL(url).pathname;
+        let result = { name: local.PROJECT_DOMAIN_SUFFIX };
+        if (path.endsWith('/dns_records') && options.method === 'POST') {
+          const fields = JSON.parse(options.body);
+          assert.equal(fields.name, local.PROJECT_DNS_ALLOWED_HOSTNAME);
+          assert.equal(fields.content, local.PROJECT_DNS_TARGET);
+          assert.equal(fields.proxied, false);
+          creates++;
+          record = { id: 'a'.repeat(31) + creates, ...fields };
+          result = record;
+        } else if (path.endsWith('/dns_records')) {
+          result = record ? [record] : [];
+        } else if (path.includes('/dns_records/')) {
+          assert.equal(path.split('/').at(-1), record.id);
+          result = record;
+          if (options.method === 'DELETE') {
+            removes++;
+            record = undefined;
+          }
+        }
+        return { ok: true, json: async () => ({ success: true, result }) };
+      },
+    });
+    const verify = () => verifyAndPublish(project.id, developer, { provider, pagesChecks });
+    assert.equal((await verify()).state, 'domain_chosen');
+    assert(repository.domainFor(project.id).verified_at);
+    assert.equal(creates, 0);
+    await verify();
+    assert.match(repository.domainFor(project.id).check_error, /exact hostname/);
+    assert.equal(creates, 0);
+    boundHost = 'other-label.docksite.dpdns.org';
+    await verify();
+    assert.match(repository.domainFor(project.id).check_error, /exact hostname/);
+    assert.equal(creates, 0);
+    boundHost = domain.hostname;
+    prefix = '/published-project';
+    await verify();
+    assert.equal(creates, 0);
+    prefix = '';
+    assert.equal((await verify()).state, 'domain_chosen');
+    assert.equal(creates, 1);
+    assert.equal(repository.domainFor(project.id).dns_record_id, record.id);
+    assert.equal(repository.listingFor(project.id), undefined);
+    validCertificate = true;
+    assert.equal((await verify()).state, 'live');
+    assert.equal(creates, 1);
+    repository.reviewProject(project.id, staff, 'suspended', 'Isolated safety test');
+    await reconcileProjectDns(project.id, provider, pagesChecks);
+    assert.equal(removes, 1);
+    assert.equal(repository.listingFor(project.id).status, 'archived');
+    restoreProject(project.id, staff);
+    assert(repository.domainFor(project.id).verified_at);
+    assert.equal((await verify()).state, 'live');
+    assert.equal(creates, 2);
+    repository.reviewProject(project.id, staff, 'archived', 'Fixture complete');
+    await reconcileProjectDns(project.id, provider, pagesChecks);
+    assert.equal(removes, 2);
+    assert.equal(repository.domainFor(project.id), undefined);
+  } finally {
+    Object.assign(config, old);
   }
 });
 

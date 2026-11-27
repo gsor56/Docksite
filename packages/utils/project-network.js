@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { lookup, Resolver } from 'node:dns/promises';
 import { request as httpsRequest } from 'node:https';
 import ipaddr from 'ipaddr.js';
 import { getDomain } from 'tldts';
 import { config } from '@docksite/config';
 import { HttpError } from './http.js';
-import { githubRepository, httpsUrl } from './project-input.js';
+import { githubPagesOrigin, githubRepository, httpsUrl } from './project-input.js';
 
 const resolver = new Resolver({ timeout: 2500, tries: 2 });
 const networkError = () => new HttpError(422, 'The public HTTPS host could not be reached.');
@@ -117,5 +118,44 @@ export function createProjectChecks({
     const response = await siteResponse(project.approved_tool_url, { request });
     if (response.status < 200 || response.status >= 300)
       throw new HttpError(422, 'The approved tool URL did not return a successful HTTPS response.');
+  };
+}
+
+export function createGitHubPagesChecks({ request = publicRequest } = {}) {
+  async function verifySite(url, domain) {
+    const [proof, page] = await Promise.all([
+      request(new URL('.well-known/docksite.txt', url), 4096),
+      request(url, 0),
+    ]);
+    if (page.status !== 200)
+      throw new HttpError(422, 'GitHub Pages did not serve the site directly over HTTPS.');
+    if (proof.status !== 200 || proof.body.trim() !== domain.ownership_value)
+      throw new HttpError(422, 'GitHub Pages did not serve the matching ownership file.');
+  }
+
+  return {
+    async verifyOrigin(project, domain) {
+      const url = githubPagesOrigin(project);
+      await verifySite(url, domain);
+    },
+    async verifyBinding(project, domain) {
+      const url = githubPagesOrigin(project);
+      if (url.hostname !== domain.target)
+        throw new HttpError(409, 'The approved Pages host does not match the DNS target.');
+      const probe = '.well-known/docksite-binding-' + randomUUID();
+      const { status, location } = await request(new URL(probe, url), 0);
+      const destination = domain.hostname + '/' + probe;
+      if (
+        ![301, 308].includes(status) ||
+        !['https://' + destination, 'http://' + destination].includes(location)
+      )
+        throw new HttpError(
+          409,
+          'Attach this exact hostname in the approved repository’s GitHub Pages settings.',
+        );
+    },
+    async verifyHttps(domain) {
+      await verifySite(httpsUrl('https://' + domain.hostname + '/'), domain);
+    },
   };
 }

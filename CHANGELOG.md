@@ -5,6 +5,7 @@ This records local implementation work, not public product releases. Public rele
 ## 2026-11-27
 
 - Tightened managed DNS record checks. Added a publishing pause, a record cap, and laptop visibility for waiting and approved projects.
+- Added a scoped GitHub Pages delivery mode for a managed subdomain, with repository binding and HTTPS checks before publication.
 - Recorded the live Bot-Hosting release, its startup command, persistent storage paths and rollback command.
 - Added a configuration-driven redirect for the previous platform hostname. Updated Privacy and Terms and documented the live custom domain and rollback.
 - Enabled isolated HTTPS demos with mock DNS, email suppression and noindex.

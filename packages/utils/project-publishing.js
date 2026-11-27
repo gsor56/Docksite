@@ -18,11 +18,12 @@ import {
 } from '@docksite/db/repositories/projects';
 import { findUser } from '@docksite/db/repositories/users';
 import { HttpError } from './http.js';
-import { createProjectChecks } from './project-network.js';
+import { createGitHubPagesChecks, createProjectChecks } from './project-network.js';
 import { createDnsProvider } from './dns-provider.js';
 
 const dns = createDnsProvider();
 const check = createProjectChecks({ demo: config.PROJECTS_DEMO });
+const pages = createGitHubPagesChecks();
 
 export function publishListing(project, domain, actor) {
   if (
@@ -113,7 +114,7 @@ function finishJob(job, recordId) {
         return;
       }
       db.prepare(
-        'UPDATE project_domains SET dns_record_id=NULL,dns_action=NULL,lease_until=NULL,retry_at=NULL,check_error=NULL WHERE id=?',
+        'UPDATE project_domains SET dns_record_id=NULL,dns_action=NULL,lease_until=NULL,retry_at=NULL,dns_retry_count=NULL,check_error=NULL WHERE id=?',
       ).run(job.id);
       return;
     }
@@ -131,50 +132,76 @@ function finishJob(job, recordId) {
     }
     publishListing(project, current, null);
     db.prepare(
-      'UPDATE project_domains SET dns_record_id=?,dns_action=NULL,lease_until=NULL,retry_at=NULL,check_error=NULL WHERE id=?',
-    ).run(recordId, job.id);
+      'UPDATE project_domains SET dns_record_id=?,dns_action=NULL,lease_until=NULL,retry_at=NULL,dns_retry_count=NULL,check_error=NULL,checked_at=? WHERE id=?',
+    ).run(recordId, now(), job.id);
   }).immediate();
 }
 
-export async function reconcileProjectDns(projectId, provider = dns) {
+export async function reconcileProjectDns(projectId, provider = dns, pagesChecks = pages) {
   for (let operation = 0; operation < 2; operation++) {
     const job = claimJob(projectId);
     if (!job) return;
+    let recordId = null;
     try {
-      let recordId = null;
-      if (job.dns_action === 'publish') recordId = await provider.ensure(job);
-      else await provider.remove(job);
+      if (job.dns_action === 'publish') {
+        if (job.dns_mode === 'github-pages')
+          await pagesChecks.verifyBinding(projectById(projectId), job);
+        recordId = await provider.ensure(job);
+        const current = domainFor(projectId);
+        if (
+          job.dns_mode === 'github-pages' &&
+          current?.dns_action === 'publish' &&
+          !publishingPaused()
+        )
+          await pagesChecks.verifyHttps(current);
+      } else await provider.remove(job);
       finishJob(job, recordId);
     } catch (error) {
       const message =
         error instanceof HttpError ? error.message : 'The DNS change could not be completed.';
       db.transaction(() => {
-        const result = db
-          .prepare(
-            'UPDATE project_domains SET lease_until=NULL,retry_at=?,check_error=? WHERE id=? AND lease_until=?',
-          )
-          .run(Date.now() + 30000, message, job.id, job.lease_until);
-        if (result.changes) audit(null, 'dns.retry', 'project', projectId);
+        const current = domainFor(projectId);
+        if (current?.id !== job.id || current.lease_until !== job.lease_until) return;
+        const unchanged = current.dns_action === job.dns_action;
+        const count = job.dns_retry_count ?? 0;
+        const delay = 30000 * (job.dns_mode === 'github-pages' ? 2 ** Math.min(count, 4) : 1);
+        db.prepare(
+          'UPDATE project_domains SET dns_record_id=COALESCE(dns_record_id,?),lease_until=NULL,retry_at=?,dns_retry_count=?,check_error=? WHERE id=?',
+        ).run(
+          recordId,
+          unchanged ? Date.now() + delay : null,
+          unchanged ? count + 1 : null,
+          unchanged ? message : null,
+          job.id,
+        );
+        if (unchanged) audit(null, 'dns.retry', 'project', projectId);
       }).immediate();
       return;
     }
   }
 }
 
-export async function verifyAndPublish(id, actor, { verify = check, provider = dns } = {}) {
+export async function verifyAndPublish(
+  id,
+  actor,
+  { verify = check, provider = dns, pagesChecks = pages } = {},
+) {
   requirePublishingAvailable();
   const project = ownedProject(id, actor);
   if (project.state === 'live') return project;
   const domain = domainFor(id);
   if (project.state !== 'domain_chosen' || !domain)
     throw new HttpError(409, 'Choose a domain before verifying it.');
-  await verify(project, domain);
+  const github = domain.dns_mode === 'github-pages';
+  const verifyingOrigin = github && !domain.verified_at;
+  if (verifyingOrigin) await pagesChecks.verifyOrigin(project, domain);
+  else if (!github) await verify(project, domain);
   db.transaction(() => {
     const verified = verifySelection(id, actor, project, domain);
     if (verified.type === 'custom') publishListing(projectById(id), verified, actor);
-    else queueProjectDns(verified);
+    else if (!verifyingOrigin) queueProjectDns(verified);
   }).immediate();
-  await reconcileProjectDns(id, provider);
+  if (!verifyingOrigin) await reconcileProjectDns(id, provider, pagesChecks);
   return projectById(id);
 }
 
@@ -203,14 +230,17 @@ export async function archiveOwnedProject(id, actor, provider = dns) {
   await reconcileProjectDns(id, provider);
 }
 
-export async function checkLiveProject(id, verify = check) {
+export async function checkLiveProject(id, verify = check, pagesChecks = pages) {
   if (publishingPaused()) return;
   const project = projectById(id);
   const domain = domainFor(id);
   if (project?.state !== 'live' || !domain) return;
   let error = null;
   try {
-    await verify(project, domain);
+    if (domain.dns_mode === 'github-pages') {
+      await pagesChecks.verifyBinding(project, domain);
+      await pagesChecks.verifyHttps(domain);
+    } else await verify(project, domain);
   } catch (failure) {
     error =
       failure instanceof HttpError ? failure.message : 'The HTTPS tool could not be verified.';

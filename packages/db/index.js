@@ -26,7 +26,7 @@ export function migrate() {
       .sort()
       .map((file) => ({ version: prefix + file, path: new URL(file, source) }));
   const versions = files(directory);
-  if (config.PROJECTS_ENABLED)
+  if (config.PROJECTS_ENABLED || projectsInstalled())
     versions.push(...files(new URL('projects/', directory), 'projects/'));
   if (config.ADMIN_API_ENABLED) versions.push(...files(new URL('admin/', directory), 'admin/'));
   const hasTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?");
@@ -86,7 +86,12 @@ export function requireSchema() {
     !db
       .prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'developer_approved_at'")
       .get() ||
-    (config.PROJECTS_ENABLED && (!projectsInstalled() || !accountsInstalled())) ||
+    (config.PROJECTS_ENABLED &&
+      (!projectsInstalled() ||
+        !accountsInstalled() ||
+        !db
+          .prepare("SELECT 1 FROM pragma_table_info('project_domains') WHERE name='dns_mode'")
+          .get())) ||
     (config.ADMIN_API_ENABLED &&
       !db
         .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admin_api_nonces'")

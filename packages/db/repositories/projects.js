@@ -177,6 +177,7 @@ export function dnsJobDomain(job, actions = [job.dns_action]) {
     current.id !== job.id ||
     current.hostname !== job.hostname ||
     current.target !== job.target ||
+    current.dns_mode !== job.dns_mode ||
     current.ownership_value !== job.ownership_value ||
     current.lease_until !== job.lease_until ||
     !job.lease_until ||
@@ -333,7 +334,7 @@ export function chooseProjectDomain(id, actor, body) {
         .update(id + ':' + chosen.hostname)
         .digest('hex');
       db.prepare(
-        'INSERT INTO project_domains (project_id,type,hostname,target,verification_token,ownership_value) VALUES (?,?,?,?,?,?)',
+        'INSERT INTO project_domains (project_id,type,hostname,target,verification_token,ownership_value,dns_mode) VALUES (?,?,?,?,?,?,?)',
       ).run(
         id,
         chosen.type,
@@ -341,6 +342,7 @@ export function chooseProjectDomain(id, actor, body) {
         chosen.target,
         'docksite=' + randomBytes(24).toString('hex'),
         'docksite-ownership=' + proof,
+        chosen.dnsMode ?? null,
       );
       changeState(project, 'domain_chosen', actor);
       audit(actor, 'domain.chosen', 'project', id, {
@@ -361,13 +363,15 @@ export function withdrawProject(project, actor, state, reason) {
   revokeTokens(project.id, actor);
   const domain = domainFor(project.id);
   if (!domain) return;
+  const verifiedAt =
+    state === 'suspended' && domain.dns_mode === 'github-pages' ? domain.verified_at : null;
   if (domain.type === 'subdomain' && (domain.dns_record_id || domain.dns_action))
     db.prepare(
-      "UPDATE project_domains SET verified_at=NULL,dns_action='remove',retry_at=NULL WHERE id=?",
-    ).run(domain.id);
+      "UPDATE project_domains SET verified_at=?,dns_action='remove',retry_at=NULL,dns_retry_count=NULL WHERE id=?",
+    ).run(verifiedAt, domain.id);
   else if (['archived', 'rejected'].includes(state))
     db.prepare('DELETE FROM project_domains WHERE id=?').run(domain.id);
-  else db.prepare('UPDATE project_domains SET verified_at=NULL WHERE id=?').run(domain.id);
+  else db.prepare('UPDATE project_domains SET verified_at=? WHERE id=?').run(verifiedAt, domain.id);
 }
 
 export function reviewProject(id, actor, state, reason) {
