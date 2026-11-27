@@ -8,15 +8,15 @@ Docksite connects independently identifiable tools through a dynamic directory, 
 - SQLite-backed tools, accounts, sessions, categories/tags, private submissions, analytics, media, releases and abuse reports.
 - Public developer signup, owner-approved CMS publishing and a durable SMTP review outbox.
 - Optional managed project publishing with DNS verification, developer account controls and a separate operator API, panel and CLI.
-- Product, help and public developer pages; draft legal policies and labeled coming-soon features.
+- Product, help and public developer pages, Privacy and Terms, supporting policy drafts and labeled coming-soon features.
 - Shared editorial Instrument Serif/Poppins design. Black developer CMS with the white Docksite lockup.
 - No seeded users, tools, release notes or usage events.
 
 ## Public library layout
 
-- The homepage groups a two-column hero, tool directory, compact project submission band and shared footer. It uses the Docksite serif and Poppins type, ink and blue palette, and the right-aligned Subdomain Stack. Shared UI lives in `packages/ui/views/partials` and its tokens are in `packages/ui/public/design.css`.
-- The hero invites people to browse tools, with project submission as a text link. The shortener preview shows `link.docksite` and its coming-soon state until the built-in module is published. Published listings enable the existing shortener form for signed-in users.
-- Directory cards show their configured addresses in monospace. Category filters use the published catalog API. Empty directories use a plain message, and positive counts appear on directory pages. Search is available at `/tools` and from the navigation.
+- The homepage uses a 1280px container, a viewport-height desktop hero, a three-column directory, a project submission band and the shared footer. It uses Instrument Serif, Poppins, the ink and blue palette, and a three-row Subdomain Stack behind the left column. Shared partials are in `packages/ui/views/partials` and tokens are in `packages/ui/public/design.css`.
+- The homepage search submits to `/tools?search=…` with a standard GET form. Beside it, `hero-screenshots.ejs` displays captures of the directory, CMS tools and shortener dashboard with demo data. The layout stacks and shows two screens at smaller widths.
+- The homepage directory puts the published shortener first in **All tools**. Category filters read the published catalog API. A populated grid uses clearly marked **Add your tool** cards in unused slots. The empty catalog shows one illustrated state. Search is available at `/tools` and from the navigation.
 - Tools, Categories, tool details, project submission, Login and Register reuse the lighter Subdomain Stack header and public footer. Visitors can register and submit from the library. Signed-in CMS users can find the technical guides under **Developer resources**.
 - Keep future layout work in EJS views and partials, the shared CSS, and small vanilla JavaScript enhancements in the views. The existing Express routes and SQLite data drive the pages.
 
@@ -81,8 +81,6 @@ npm run dev --workspace @docksite/link-shortener
 
 Use npm start --workspace with the same workspace names for non-watch execution. npm run dev starts all three and npm run start:all runs all three without watch. The platform startup file is `index.js` in the project root. `npm start` runs that entry point and applies pending migrations before it serves the platform and its mounts. The three app listeners bind to `0.0.0.0`. The separate admin panel and optional private admin API listener bind to `127.0.0.1`.
 
-For Bot-Hosting.net, use the Node.js deployment type, choose Node 24 and set **Startup → Entry File** to `index.js`. The platform uses the assigned `SERVER_PORT`. Begin with the provider's managed HTTPS subdomain and path mode. [Hosting instructions](DEPLOYMENT.md)
-
 | Surface         | Local URL                       |
 | --------------- | ------------------------------- |
 | Platform        | http://localhost:3000           |
@@ -93,6 +91,69 @@ For Bot-Hosting.net, use the Node.js deployment type, choose Node 24 and set **S
 | Directory       | http://localhost:3000/tools     |
 | JSON API        | http://localhost:3000/api/tools |
 | API reference   | http://localhost:3000/api/docs  |
+
+## Live deployment and debugging
+
+The **Docksite** deployment on Bot-Hosting.net runs Node 24 from root `index.js`. The app listens on the hosting-assigned `SERVER_PORT`. The provider terminates HTTPS and forwards the site, CMS mount and tool mounts to that single process.
+
+| Surface           | Live URL                               |
+| ----------------- | -------------------------------------- |
+| Platform          | https://docksite.dpdns.org/            |
+| Directory         | https://docksite.dpdns.org/tools       |
+| Categories        | https://docksite.dpdns.org/categories  |
+| JSON API          | https://docksite.dpdns.org/api/tools   |
+| API reference     | https://docksite.dpdns.org/api/docs    |
+| CMS login         | https://docksite.dpdns.org/cms/login   |
+| First owner setup | https://docksite.dpdns.org/cms/setup   |
+| Shortener mount   | https://docksite.dpdns.org/t/link      |
+| Crawler rules     | https://docksite.dpdns.org/robots.txt  |
+| Sitemap           | https://docksite.dpdns.org/sitemap.xml |
+| LLM discovery     | https://docksite.dpdns.org/llms.txt    |
+| Project credits   | https://docksite.dpdns.org/humans.txt  |
+
+The live site uses `BASE_DOMAIN=docksite.dpdns.org`, `NODE_ENV=production`, `URL_MODE=path`, `URL_SCHEME=https` and `TRUST_PROXY=1`. Cloudflare resolves the DNS-only CNAME to Bot-Hosting’s ingress. Bot-Hosting serves TLS and redirects HTTP to HTTPS. The previous `jra1rczj3i.apps.bot-hosting.cloud` hostname still reaches this deployment and currently returns Docksite’s tool-not-found page. The staged release adds an optional `LEGACY_PLATFORM_HOST` redirect for it.
+
+The live shortener mount returns 404 while its listing is unpublished. First-owner setup uses the private setup token and closes when an owner exists. Managed publishing and the admin API are off for this rollout. [Deployment instructions](DEPLOYMENT.md) · [Domain setup and rollback](docs/DOMAIN_SWAP.md)
+
+### Hosting access
+
+- Open **Docksite** in the authenticated panel. Use **Console**, **Startup**, **Domains** and **Files** to inspect the deployment. The panel shows the current SFTP address and account details. [Bot-Hosting dashboard](https://bot-hosting.net/a)
+- Use the Developer API at `https://bot-hosting.net/api/v1` with a bearer token. The operator's local `../.env` has the `Server API KEY` entry. That file also holds the separate GitHub credential. The app reads its own `toolbox/.env` and the server has its own environment. Keep private files and authentication headers out of commits, uploads and diagnostic output. [Developer API reference](https://bot-hosting.net/api)
+
+From the local `toolbox` directory, look up the deployment by name and check its startup and state.
+
+```powershell
+$serverKeyLine = Get-Content -LiteralPath '../.env' | Where-Object {
+  $_ -match '^\s*Server\s+API\s+KEY\s*[:=]'
+} | Select-Object -First 1
+if (-not $serverKeyLine) { throw 'Server API KEY is missing from the operator .env' }
+$serverKey = ($serverKeyLine -split '[:=]', 2)[1].Trim().Trim('"', "'")
+$serverHeaders = @{ Authorization = "Bearer $serverKey" }
+$serverApi = 'https://bot-hosting.net/api/v1'
+$siteDeployments = @((
+  Invoke-RestMethod "$serverApi/deployments" -Headers $serverHeaders -TimeoutSec 15
+).deployments | Where-Object { $_.name -eq 'Docksite' })
+if ($siteDeployments.Count -ne 1) { throw 'Expected one Docksite deployment' }
+$siteDeployment = $siteDeployments[0]
+$siteApi = "$serverApi/deployments/$($siteDeployment.id)"
+$siteStartup = Invoke-RestMethod "$siteApi/startup" -Headers $serverHeaders -TimeoutSec 15
+$siteResources = Invoke-RestMethod "$siteApi/resources" -Headers $serverHeaders -TimeoutSec 15
+[pscustomobject]@{
+  URL = $siteDeployment.domains.url
+  Runtime = "$($siteStartup.runtime) $($siteStartup.runtimeVersion)"
+  Entry = $siteStartup.entryFile
+  State = $siteResources.state
+  UptimeMs = $siteResources.uptimeMs
+}
+```
+
+### Diagnose or roll out a change
+
+1. Check the exact live hostname above against the response from the Domains tab or API. Check the homepage and `/api/tools` first. If the homepage fails, read the console or the deployment's API logs and check the startup file, Node version and whether the app bound to the assigned port. The same process serves public pages and CMS. For CMS issues, also check the forwarded HTTPS scheme and Secure cookies.
+2. Compare crawler responses on that hostname. The homepage, `/robots.txt`, `/sitemap.xml`, `/llms.txt` and `/humans.txt` should return 200. The sitemap and canonical links should use the live hostname. CMS login and setup carry `noindex`.
+3. Before an authorized release, download and verify a consistent SQLite backup and the running source files. Transfer source paths relative to the project root. The Files tab, SFTP and the API support this. The API can issue a signed upload URL and extract a ZIP at the volume root. Keep local `.env`, `storage/`, `node_modules/` and `.git/` out of the release archive. [Backup and rollback steps](docs/DOMAIN_SWAP.md)
+4. Restart the deployment after a production EJS update to reload cached templates. Check that the provider reports a running process and smoke-test the updated public page, stylesheet, directory and CMS over HTTPS. An accepted restart request confirms the signal was sent. Verify the page served after the restart.
+5. To recover from a view regression, restore the previous source files from the backup and restart. Keep the host's environment, `storage/database.sqlite`, its WAL and SHM files, and `storage/uploads/` intact. Use disposable databases for workflow checks. [Full hosting instructions](DEPLOYMENT.md)
 
 ## Review email and contacts
 
@@ -125,6 +186,19 @@ node scripts/prune-github-cache.js --apply
 ```
 
 The first command previews the count. Run the second manually when you want to prune the verified copies. Keep SQLite data, uploads and migration backups in private storage.
+
+## Generate the app screenshots
+
+Install the dev dependencies and Playwright Chromium, then run the screenshot script from `toolbox`.
+
+```powershell
+npm exec -- playwright install chromium
+npm run screenshots
+```
+
+The script migrates a disposable SQLite database and starts the three app instances on loopback. It uses available ports when 3000, 3001 or 3002 are occupied. Demo credentials are generated in memory. The database and uploads are created under ignored `storage/screenshot-tmp/` and removed after capture.
+
+The public directory, CMS overview, CMS tools and shortener dashboard are saved as 1x and 2x WebP images in `apps/platform/public/img/shots/`. Their public asset URLs are under `/assets/img/shots/`. The capture viewport is 1440×900. The directory and shortener captures extend below the fold to fit the complete cards and table. The captured records and links are demo data.
 
 ## Repository and docs
 

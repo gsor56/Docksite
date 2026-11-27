@@ -8,7 +8,7 @@ For environment setup, a throwaway Cloudflare test and rollback, use the [operat
 
 - [ ] Identify the actual legal operator without inventing a company, address or registration.
 - [ ] Decide jurisdiction, age/eligibility rules and handling of minors.
-- [ ] Review privacy, terms, acceptable use, content rights/copyright and cookies drafts.
+- [ ] Review the updated Privacy and Terms and the remaining acceptable use, content rights, copyright and cookie drafts.
 - [ ] Finalize retention for accounts, submissions, reports, activity, mail records, links and backups.
 - [ ] Establish request verification, export/erasure and backup-deletion procedures.
 - [ ] Configure maintained general support, privacy and dedicated private security contacts in CMS Settings.
@@ -30,7 +30,8 @@ For environment setup, a throwaway Cloudflare test and rollback, use the [operat
 
 ## Hosting and storage
 
-- [ ] Obtain the real provided development domain; later obtain the intended owned .tech domain.
+- [x] Verify the production `docksite.dpdns.org` hostname and managed HTTPS certificate.
+- [ ] Obtain the intended owned .tech or .live domain.
 - [ ] Verify DPDNS subdomain/wildcard and certificate capabilities; keep path mode if unavailable.
 - [ ] Confirm the Bot-Hosting Node.js runtime, assigned port, persistent storage and managed HTTPS hostname.
 - [ ] Use a supported runtime and verify the native SQLite binary/compiler requirements.
@@ -55,8 +56,8 @@ For environment setup, a throwaway Cloudflare test and rollback, use the [operat
 
 - [ ] Finish local tests/lint/format/browser checks and inspect Git changes for secrets/data.
 - [ ] Obtain permission for any commit/push or other remote action outside the current local task.
-- [ ] Configure DPDNS only after a real hostname and authorization.
-- [ ] Verify Docksite's homepage, CMS login and sitemap on the managed Bot-Hosting HTTPS hostname.
+- [x] Verify Docksite’s homepage, CMS login and sitemap on the custom Bot-Hosting HTTPS hostname.
+- [ ] Verify the former provider hostname redirects after the approved production update.
 - [ ] Repeat verification after switching to the owned .tech hostname; retained short URLs require an explicit transition plan.
 
 See [DEPLOYMENT](../DEPLOYMENT.md) for the staged workflow and [HANDOFF](HANDOFF.md) for actual local checks.

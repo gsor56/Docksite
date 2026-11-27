@@ -64,6 +64,8 @@ packages/config/urls.js uses BASE_DOMAIN, URL_MODE, scheme, environment and port
 
 middleware/subdomains.js validates Host and only dispatches known published tools or cms.BASE_DOMAIN. It is a routing foundation, not DNS setup. /t/link and the standalone shortener share database records and public sessions on localhost. Cookies do not distinguish ports.
 
+`LEGACY_PLATFORM_HOST` optionally redirects GET and HEAD requests from one previous hostname before sessions and app routing. The destination is built from the configured platform origin and the request path and query. The ingress must still serve the former hostname.
+
 The built-in shortener and legacy submission flow validate destination syntax without fetching it. Managed project verification checks the public GitHub repository and approved HTTPS tool. Requests pin a public IP and constrain redirects to the requested registered domain. External destinations must be hosted outside Docksite’s hostname tree.
 
 ## Project review and SMTP

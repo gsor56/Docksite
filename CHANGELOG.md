@@ -4,6 +4,7 @@ This records local implementation work, not public product releases. Public rele
 
 ## 2026-11-27
 
+- Added a configuration-driven redirect for the previous platform hostname. Updated Privacy and Terms and documented the live custom domain and rollback.
 - Enabled isolated HTTPS demos with mock DNS, email suppression and noindex.
 - Made application session cookies host-only and replaced CLI TOTP output with a private enrollment QR image.
 - Documented environment settings, operator launch and rollback. Removed the local cache cleanup schedule with operator approval.
@@ -14,6 +15,9 @@ This records local implementation work, not public product releases. Public rele
 - Added account session controls, export and deletion with last-owner protection. Existing databases receive a consistent backup before pending migrations.
 - Added a signed admin API, loopback dashboard and CLI with TOTP, and a developer publishing guide.
 - Added verified GitHub cache pruning for obsolete local copies in designated folders.
+- Expanded the homepage scale and added the illustrated directory empty state. Replaced the hero cards with a directory search and real app screenshots in browser frames.
+- Added a Playwright screenshot command that runs with isolated demo data and saves 1x and 2x WebP captures.
+- Documented the live Bot-Hosting URLs, Developer API lookup and source-only recovery steps in the README.
 - Moved the platform startup to root index.js and added Bot-Hosting.net assigned-port support.
 - Approved the pinned native dependency install scripts for npm 12 hosting.
 - Owner approval now grants developer CMS access and prepares a draft. Developers edit, publish and unpublish their own approved tools.

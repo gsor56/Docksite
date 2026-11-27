@@ -1,5 +1,6 @@
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { readFile, readdir } from 'node:fs/promises';
 import { prepareEnvironment, Client, hostRequest } from './helpers.js';
 
@@ -659,6 +660,39 @@ test('path gateway and optional Host routing work and unpublished tools return 4
   assert.equal((await owner.request('/api/tools/url-shortener')).status, 404);
   assert(!(await (await owner.request('/sitemap.xml')).text()).includes('/tools/url-shortener'));
   assert.equal((await ownerCms.post(`/tools/${toolId}/delete`, {})).status, 409);
+});
+
+test('an explicitly configured old platform hostname redirects to the canonical site', async (t) => {
+  const legacyHost = 'legacy-platform.example';
+  assert.equal((await hostRequest(platform, legacyHost)).status, 404);
+  const { createPlatformApp } = await import('../apps/platform/app.js');
+  const originalHost = config.LEGACY_PLATFORM_HOST;
+  config.LEGACY_PLATFORM_HOST = legacyHost;
+  const server = createPlatformApp().listen(0, '127.0.0.1');
+  t.after(async () => {
+    config.LEGACY_PLATFORM_HOST = originalHost;
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  });
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const filter = '/tools?search=read%20me';
+  const redirect = await hostRequest(base + filter, legacyHost.toUpperCase() + ':443');
+  assert.equal(redirect.status, 302);
+  assert.equal(redirect.location, platform + filter);
+  assert.equal(redirect.headers['cache-control'], 'no-store');
+  assert.equal(redirect.headers['set-cookie'], undefined);
+
+  const head = await hostRequest(base + '/cms/login', legacyHost, 'HEAD');
+  assert.equal(head.status, 302);
+  assert.equal(head.location, platform + '/cms/login');
+  assert.equal(head.body, '');
+  const post = await hostRequest(base + '/register', legacyHost, 'POST');
+  assert.equal(post.status, 405);
+  assert.equal(post.headers.allow, 'GET, HEAD');
+  assert.equal(post.location, undefined);
+  assert.equal((await hostRequest(base, 'other-platform.example')).status, 404);
+  assert.equal((await hostRequest(base, 'localhost')).status, 200);
 });
 
 test('login rate limiting and logout invalidate sessions', async () => {

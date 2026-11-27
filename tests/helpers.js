@@ -25,6 +25,7 @@ export async function prepareEnvironment() {
     SMTP_PASSWORD: '',
     SMTP_FROM: 'sender@localhost.test',
     BASE_DOMAIN: 'localhost',
+    LEGACY_PLATFORM_HOST: '',
     URL_SCHEME: 'http',
     URL_MODE: 'path',
     DATABASE_PATH: join(directory, 'database.sqlite'),
@@ -91,9 +92,9 @@ export class Client {
     });
   }
 }
-export function hostRequest(base, host) {
+export function hostRequest(base, host, method = 'GET') {
   return new Promise((resolve, reject) => {
-    const req = request(base, { headers: { host } }, (res) => {
+    const req = request(base, { method, headers: { host } }, (res) => {
       const chunks = [];
       res.on('data', (chunk) => chunks.push(chunk));
       res.on('end', () =>
@@ -101,6 +102,7 @@ export function hostRequest(base, host) {
           status: res.statusCode,
           body: Buffer.concat(chunks).toString(),
           location: res.headers.location,
+          headers: res.headers,
         }),
       );
     });

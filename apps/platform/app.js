@@ -4,7 +4,7 @@ import { configureApp, finishApp } from '@docksite/ui';
 import { createCmsApp } from '../cms/app.js';
 import { createLinkApp } from '../tools/link-shortener/app.js';
 import { toolBySubdomain } from '@docksite/db/repositories/tools';
-import { subdomainRouting } from './middleware/subdomains.js';
+import { redirectLegacyPlatform, subdomainRouting } from './middleware/subdomains.js';
 import auth from './routes/auth.js';
 import pages from './routes/pages.js';
 import tools from './routes/tools.js';
@@ -21,6 +21,7 @@ export function createPlatformApp({ localGateway = true } = {}) {
   app.disable('x-powered-by');
   app.set('json spaces', 2);
   app.set('trust proxy', config.TRUST_PROXY);
+  if (config.LEGACY_PLATFORM_HOST) app.use(redirectLegacyPlatform);
   if (config.PROJECTS_ENABLED) app.use(projectTokenApi);
   if (config.PROJECTS_ENABLED && !config.PROJECTS_DEMO) app.use(projectDomainGateway);
   if (config.ADMIN_API_ENABLED && !config.ADMIN_API_PORT)

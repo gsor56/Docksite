@@ -105,7 +105,7 @@ test('all information routes, help articles, metadata and footer links resolve',
   for (const [url, page] of Object.entries(pages)) {
     assert.equal(
       sitemap.includes('<loc>' + publicClient.base + url + '</loc>'),
-      page.state === 'informational',
+      page.state === 'informational' && !page.noindex,
       url,
     );
   }
@@ -116,6 +116,23 @@ test('all information routes, help articles, metadata and footer links resolve',
   );
   assert.equal((await publicClient.request('/help/unknown')).status, 404);
   assert.equal((await publicClient.request('/docs/unknown')).status, 404);
+});
+
+test('Privacy and Terms show current practices and contact placeholders without draft notices', async () => {
+  for (const [path, text] of [
+    ['/privacy', 'The privacy contact address is pending.'],
+    ['/terms', 'free public domain namespace'],
+  ]) {
+    const response = await publicClient.request(path);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-robots-tag'), 'noindex, follow');
+    const html = await response.text();
+    assert(html.includes(text), path);
+    assert.doesNotMatch(html, /Draft policy|Draft · review required/);
+  }
+  const legal = await (await publicClient.request('/legal')).text();
+  assert.doesNotMatch(legal, /Privacy draft|Terms draft/);
+  assert.match(legal, /Acceptable use draft/);
 });
 
 test('crawler files list public canonical pages and allow every user agent', async () => {
@@ -140,7 +157,7 @@ test('crawler files list public canonical pages and allow every user agent', asy
     assert(sitemap.includes('<loc>' + publicClient.base + path + '</loc>'));
     assert(llms.includes('(' + publicClient.base + path + ')'));
   }
-  for (const path of ['/dashboard', '/cms', '/privacy', '/login', '/build']) {
+  for (const path of ['/dashboard', '/cms', '/privacy', '/terms', '/login', '/build']) {
     assert(!sitemap.includes('<loc>' + publicClient.base + path + '</loc>'));
     assert(!llms.includes('(' + publicClient.base + path + ')'));
   }

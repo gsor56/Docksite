@@ -1,0 +1,31 @@
+# Docksite domain setup and rollback
+
+## Current host
+
+The Bot-Hosting deployment serves `https://docksite.dpdns.org` through root `index.js` on the assigned `SERVER_PORT`. Cloudflare’s active zone has a DNS-only CNAME from `docksite.dpdns.org` to `ingress.bot-hosting.cloud`. Keep it DNS-only so the Bot-Hosting edge can serve TLS. Public resolvers can return the edge IP because Cloudflare flattens CNAMEs at the zone apex. Keep the existing TXT records while the hostname is attached.
+
+The provider’s original hostname is `jra1rczj3i.apps.bot-hosting.cloud`. It reaches Docksite but currently returns a routing 404. The staged release accepts `LEGACY_PLATFORM_HOST` as one exact former hostname. It sends uncached HTTP 302 redirects for GET and HEAD, preserving the request path and query. The target comes from `BASE_DOMAIN` and `URL_SCHEME`. Forms and signed requests should use the canonical hostname directly.
+
+## Move to a .tech or .live domain
+
+1. Record the current domain, flags and storage paths from **Domains** and **Environment**. Make a consistent SQLite backup and save the running source tree and dependency lockfile before the change. Keep the backups off-repo. Verify SQLite integrity, foreign keys and the archive checksums. Keep session keys and other secrets in the host’s environment.
+2. In **Domains**, attach the new hostname and add exactly the records shown by Bot-Hosting. Use a DNS-only CNAME for the Bot-Hosting target. Verify public DNS, the hostname in the certificate and the HTTP-to-HTTPS redirect. Arrange HTTPS routing for the former name before replacing the custom hostname if old links need to keep working. [Bot-Hosting domain guide](https://bot-hosting.net/docs/guides/link-a-domain)
+3. Set `BASE_DOMAIN` to the verified hostname without scheme or port. Keep `NODE_ENV=production`, `URL_SCHEME=https` and `URL_MODE=path`. Set `LEGACY_PLATFORM_HOST` to a former hostname that still reaches the app with working HTTPS. `TRUST_PROXY=1` assumes one trusted ingress and a private upstream. Keep `PROJECTS_ENABLED=false`, `PROJECTS_DEMO=false` and `ADMIN_API_ENABLED=false` for the public-site rollout. [Deployment settings](../DEPLOYMENT.md)
+4. Start `index.js` using the same database and upload locations. Confirm the homepage, directory, CMS login, registration, policy pages, robots.txt, sitemap and LLM discovery over HTTPS. Verify canonical URLs, an old deep link with a query, host-only Secure cookies and any already-published short links. Browser sessions belong to one hostname, so users sign in again after a move.
+5. Update public links and the site-address wording in Terms when leaving the free namespace. Review queued email notices for old URLs. Existing bookmarks and short links need the former hostname to keep its TLS coverage and redirect.
+
+## Hostname limits and managed subdomains
+
+Bot-Hosting documents one custom domain field per deployment and a separate provider alias. Confirm simultaneous custom hostnames or wildcards with the provider before relying on them. If the old custom domain needs to stay reachable after replacement, use an HTTPS redirect endpoint on infrastructure you control. [Bot-Hosting Developer API](https://bot-hosting.net/api)
+
+A certificate for `*.docksite.dpdns.org` covers a single issued label such as `tool.docksite.dpdns.org`. Arrange separate TLS coverage for the apex and any deeper names. A DNS record still needs an ingress that serves the requested host over HTTPS and preserves the hostname when forwarding to Docksite.
+
+For a later managed launch, set `PROJECT_DOMAIN_SUFFIX` to the exact managed Cloudflare zone and `PROJECT_DNS_TARGET` to a Docksite-controlled redirect ingress with that TLS and routing capability. Set `CLOUDFLARE_DNS_ZONE_ID` and the private `CLOUDFLARE_DNS_TOKEN` for that zone. Leave the target and DNS credentials unused for this public-site release. When enabled, Docksite creates a DNS-only CNAME to its ingress, and that ingress redirects to the project’s approved HTTPS URL. Developers run the tool on their own host. The custom-domain workflow uses TXT ownership verification and the developer’s own HTTPS hosting. The app manages one suffix at a time, so plan a separate transition for any issued names before changing it. [Project lifecycle](PROJECT_LIFECYCLE.md)
+
+## Roll back
+
+The candidate and a verified archive of the running release were rehearsed on Node 24 with the same disposable SQLite database. The previous release started again after the candidate, and both served the test short link and the same six core migrations.
+
+1. Rehearse the candidate and previous source snapshots with the same disposable database and uploads. Keep the hosting version of Node and the corresponding lockfile for each source snapshot.
+2. On rollback, restore the previous source snapshot and its lockfile, and remove only the source files introduced by the failed release. Restore the captured non-secret hostname and flag settings if they changed. Keep the persistent database and uploads. Use the same `index.js` startup and assigned port.
+3. Confirm the previous homepage and CMS login, canonical URL, and that the storage points to the expected database. The managed and admin migrations are feature-gated. If SQLite itself must be restored, stop writers first, account for writes since the snapshot, restore through SQLite from the verified copy and check integrity before starting again.

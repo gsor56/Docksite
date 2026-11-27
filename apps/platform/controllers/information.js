@@ -6,7 +6,8 @@ import { reportSchema } from '@docksite/utils/content-validation';
 import { HttpError } from '@docksite/utils/http';
 
 export function renderInformation(res, page, url) {
-  const noindex = res.locals.projectsDemo || ['draft', 'coming-soon'].includes(page.state);
+  const noindex =
+    res.locals.projectsDemo || page.noindex || ['draft', 'coming-soon'].includes(page.state);
   if (noindex) res.set('X-Robots-Tag', 'noindex, follow');
   res.render('information/page', {
     title: page.title,

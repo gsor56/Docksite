@@ -29,6 +29,10 @@ const schema = z.object({
     .string()
     .regex(/^(?:localhost|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]+)$/i)
     .default('localhost'),
+  LEGACY_PLATFORM_HOST: z
+    .union([z.literal(''), projectHost])
+    .default('')
+    .transform((value) => value.toLowerCase()),
   URL_SCHEME: z.enum(['http', 'https']).default('http'),
   URL_MODE: z.enum(['path', 'subdomain']).default('path'),
   PORT: integer(3000, 65535),
@@ -98,6 +102,12 @@ if (!parsed.success) {
 }
 export const config = parsed.data;
 config.BASE_DOMAIN = config.BASE_DOMAIN.toLowerCase();
+if (
+  config.LEGACY_PLATFORM_HOST === config.BASE_DOMAIN ||
+  config.LEGACY_PLATFORM_HOST.endsWith(`.${config.BASE_DOMAIN}`)
+) {
+  throw new Error('LEGACY_PLATFORM_HOST must be outside BASE_DOMAIN.');
+}
 config.DATABASE_PATH = resolve(rootPath, config.DATABASE_PATH);
 config.UPLOAD_DIR = resolve(rootPath, config.UPLOAD_DIR);
 if (config.NODE_ENV === 'production' && config.URL_SCHEME !== 'https') {

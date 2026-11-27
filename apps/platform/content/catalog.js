@@ -29,6 +29,8 @@ export function informationPages() {
     ? [link('Privacy contact', 'mailto:' + settings.privacy_email)]
     : contactLinks;
   const draft = (title, description, sections) => page(title, description, sections, 'draft');
+  const policy = (title, description, sections) =>
+    page(title, description, sections, 'informational', { noindex: true });
   return {
     '/about': page(
       'About Docksite',
@@ -142,98 +144,102 @@ export function informationPages() {
         settings.repository_url ? [link('Repository', settings.repository_url)] : contactLinks,
       ),
     ]),
-    '/legal': page(
-      'Legal and safety',
-      'Implementation-informed policies, with launch decisions still pending.',
-      [
-        section(
-          'Policies',
-          [
-            'These documents are drafts for review. The legal operator, jurisdiction, age rules and production hosting details have not been finalized. Their existence does not certify legal readiness.',
-          ],
-          [],
-          [
-            link('Privacy draft', '/privacy'),
-            link('Terms draft', '/terms'),
-            link('Acceptable use draft', '/acceptable-use'),
-            link('Cookies draft', '/cookies'),
-            link('Data deletion draft', '/data-deletion'),
-            link('Content policy draft', '/content-policy'),
-            link('Copyright draft', '/copyright'),
-          ],
-        ),
-        section(
-          'Safety and access',
-          [],
-          [],
-          [
-            link('Report abuse', '/report-abuse'),
-            link('Security reporting', '/security'),
-            link('Accessibility statement', '/accessibility'),
-            link('Contact', '/contact'),
-          ],
-        ),
-      ],
-    ),
-    '/privacy': draft('Privacy', 'How the current implementation handles information.', [
+    '/legal': page('Legal and safety', 'Docksite’s policies and ways to report concerns.', [
+      section(
+        'Policies',
+        [
+          'Privacy and Terms describe how Docksite works. The other policies below are available for review.',
+        ],
+        [],
+        [
+          link('Privacy', '/privacy'),
+          link('Terms', '/terms'),
+          link('Acceptable use draft', '/acceptable-use'),
+          link('Cookies draft', '/cookies'),
+          link('Data deletion draft', '/data-deletion'),
+          link('Content policy draft', '/content-policy'),
+          link('Copyright draft', '/copyright'),
+        ],
+      ),
+      section(
+        'Safety and access',
+        [],
+        [],
+        [
+          link('Report abuse', '/report-abuse'),
+          link('Security reporting', '/security'),
+          link('Accessibility statement', '/accessibility'),
+          link('Contact', '/contact'),
+        ],
+      ),
+    ]),
+    '/privacy': policy('Privacy', 'How Docksite handles information.', [
       section('Accounts and sessions', [
-        'Accounts store a username, email address, bcrypt password hash, role, active state and timestamps. Plaintext account passwords are not stored. Password-protected links also store bcrypt hashes.',
-        'Signed session cookies identify SQLite session records. Session data can contain account IDs, CSRF tokens, short-lived password unlock grants and flash messages. Staff sessions are separate from public sessions.',
+        'Docksite stores your username, email address, password hash, role, account status and dates. When you password-protect a short link, Docksite also stores that password as a hash.',
+        'Signed cookies keep you signed in. The CMS uses a separate session cookie. Cookies belong to the hostname where you signed in, so a domain change requires a fresh sign-in.',
       ]),
       section('Links, submissions and reports', [
-        'Short links store destinations, codes, expiry, click limits, active/deletion state and click counts. Project submissions store descriptions, project/repository URLs, account association and private review notes.',
-        'Abuse reports store the reported resource, reason, description and optional reporter email. Staff review notes and activity records are stored. Reports do not cause automated takedowns.',
+        'Short-link records include the destination, short code, expiry and click limits, status and click counts. Project records include the details you submit, the associated account and staff review notes. Published listing details are public.',
+        'Abuse reports include the resource, reason, description and any email address you provide. Staff review reports privately and can record notes and actions.',
       ]),
       section('Media', [
-        'Authorized CMS users can upload PNG, JPEG, WebP and GIF files. Stored records include uploader, original filename, safe storage filename, type, size and optional expiry. Files are private to authorized CMS access; they are not a public upload gallery.',
+        'The CMS stores uploaded images, their filenames and types, the associated account and any expiry date. Access is limited to authorized CMS users.',
       ]),
-      section('Events and IP processing', [
-        'The platform records actual view, use, signup and share events. Short-link redirects record a daily keyed hash derived from the request IP, a truncated user-agent and the referrer origin when parsable. This is pseudonymous processing, not a guarantee of anonymity.',
-        'Rate limiting uses request IPs in process memory. Development request logs include method, URL, status and timing; URLs may contain query parameters or short codes. Production application logging and any proxy/hosting logs must be reviewed before launch.',
+      section('Traffic and analytics', [
+        'Docksite records views, use, signup and share events. Short-link analytics can include a daily hash of the visitor’s IP address, part of the browser identifier and the referring site. Docksite uses IP addresses in memory to limit repeated requests.',
+        'The hosting provider handles web requests, including connection information. External tools and short-link destinations handle your visit under their own policies.',
       ]),
       section('Email notifications', [
-        'Project-review notices are queued in SQLite with submission details, recipient, message body and delivery state. SMTP sends only when configured and only marks a notice sent after recipient acceptance. Gmail/app-password setup is pending in the local configuration. No submitter notification service is promised.',
+        'Docksite stores queued review notices with the recipient, submission details and delivery status. When email delivery is configured, its provider processes the message.',
       ]),
       section('Storage and retention', [
-        'SQLite stores the application records; uploaded files live in the configured upload directory. This local implementation does not provide end-to-end encryption or automatic encrypted backups.',
-        'Expired sessions are ignored. Media expiry blocks access, but file removal requires the cleanup command. Analytics and click-event removal use the configured retention window of ' +
+        'Sessions and uploaded files can expire. Cleanup removes expired records and files when the operator runs it. Detailed analytics and click events use a ' +
           config.ANALYTICS_RETENTION_DAYS +
-          ' days when cleanup is run. There is no automatic cleanup scheduler. Link click counts remain after event cleanup.',
-        'Accounts, submission/review records, reports, activity logs, release notes and notification records have no automatic retention/deletion schedule. Short-link deletion is a soft delete, not immediate erasure. Backup retention and production processors are undecided.',
+          '-day retention window when cleanup runs. Total click counts remain after event cleanup.',
+        'Deleting a short link disables it and retains its record. Docksite has no automatic retention schedule for accounts, submissions, reports, activity and review email records. Backups may hold copies of earlier records.',
       ]),
       section(
-        'Requests and launch review',
+        'Data requests',
         [
           config.PROJECTS_ENABLED
-            ? 'Account settings contains your JSON export and the account deletion form. Export includes your profile, sessions, projects, listings, submissions, short links and upload metadata. Policy and backup retention choices still require review before public launch.'
-            : 'Use the configured privacy contact to request account data or erasure. Operator identity, age rules, hosting and retention choices require review before public launch.',
+            ? 'Use Account settings to export your account data as JSON or request account deletion.'
+            : 'Use the privacy contact to request a copy of your account data or ask about deletion.',
+          ...(!settings.privacy_email && !contact
+            ? ['The privacy contact address is pending.']
+            : []),
         ],
         [],
         privacyLinks,
       ),
     ]),
-    '/terms': draft('Terms', 'Plain-language terms for review before public launch.', [
+    '/terms': policy('Terms', 'Terms for using Docksite and listing tools.', [
       section('Service scope', [
-        'Docksite provides a tool directory and a project workspace. Developers host their own tools. Docksite lists and links to third-party tools and does not host or review their code or content.',
-        'A Docksite subdomain is for its approved listing only. Changing the destination requires a new review. Docksite can suspend a listing or remove its subdomain if it no longer points to the approved tool. Use the report form on the project page to flag abuse.',
+        'Docksite provides a directory of independent web tools and a workspace for managing listings. Developers host their own tools and are responsible for their code and content. Docksite reviews listings and links to the tools.',
+        'If Docksite assigns a subdomain, use it for the approved listing only. A destination change requires a new review. Docksite can suspend the listing or remove the subdomain if it no longer leads to the approved tool.',
       ]),
       section('Your account', [
-        'Use accurate account information, keep credentials private and take responsibility for activity under your account. Do not impersonate others or attempt to acquire staff permissions. Final age and eligibility rules remain undecided.',
+        'Use accurate account information, keep your credentials private and take responsibility for your account activity. Use only the access granted to your account.',
       ]),
       section('Your content', [
-        'Only submit destinations, project information and uploads that you are authorized to provide. You retain your rights in your content. The proposed operational permission is limited to storing, displaying, linking and reviewing content as needed to run the service. Final legal wording requires review.',
+        'Submit only destinations, project information and files you have permission to share. You keep your rights and give Docksite permission to store, display, link to and review your submissions as needed to run the service.',
       ]),
       section('Limits and external links', [
-        'Request limits, upload limits, expiry and click limits can restrict use. Do not circumvent safeguards. A directory listing or short link is not an endorsement of the destination. Exercise care with external sites.',
+        'Follow request, upload and short-link limits. External tools and short-link destinations have their own terms and privacy practices.',
       ]),
-      section('Removal and availability', [
-        'Staff can deactivate accounts, review reports and archive or remove directory entries. The current system does not provide continuous moderation or guaranteed availability. Features may change, fail or be discontinued; there is no uptime commitment.',
+      section('Site address', [
+        'Docksite’s current address uses a free public domain namespace. The provider may withdraw the address, or Docksite may move to a different domain. A move can affect saved links and require you to sign in again.',
       ]),
       section(
-        'Policy changes and contact',
+        'Removal and availability',
         [
-          'Material policy changes should be communicated through an actual publication process once established. The operator identity, governing jurisdiction and final dispute terms are pending; no enforceability guarantee is made.',
+          'Staff can suspend accounts or listings that violate these terms. Features may change or be discontinued. Docksite may also be unavailable during outages or maintenance.',
         ],
+        [],
+        [link('Acceptable use', '/acceptable-use'), link('Report abuse', '/report-abuse')],
+      ),
+      section(
+        'Changes and contact',
+        contact ? [] : ['The contact address is pending.'],
         [],
         contactLinks,
       ),

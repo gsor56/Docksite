@@ -20,7 +20,7 @@ function publicPages() {
     '/report-abuse',
   ].map((path) => ({ path }));
   for (const [path, page] of Object.entries(informationPages())) {
-    if (page.state === 'informational') entries.push({ path });
+    if (page.state === 'informational' && !page.noindex) entries.push({ path });
   }
   for (const slug of Object.keys(helpArticles)) entries.push({ path: '/help/' + slug });
   for (const slug of Object.keys(docArticles)) entries.push({ path: '/docs/' + slug });

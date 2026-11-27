@@ -11,22 +11,26 @@ Use the Files tab or SFTP for uploads. The Domains, Startup and power controls a
 
 ## The temporary hostname
 
-Activate the provider's managed HTTPS hostname in **Domains** and copy the actual `.apps.bot-hosting.cloud` name from the panel. If using a DPDNS subdomain later, attach the chosen hostname and apply the exact DNS records shown by Bot-Hosting before verifying it. [Bot-Hosting domain guide](https://bot-hosting.net/docs/guides/link-a-domain)
+The production hostname is `docksite.dpdns.org`. In **Domains**, Bot-Hosting expects a DNS-only CNAME to `ingress.bot-hosting.cloud` and manages the TLS certificate. Keep Cloudflare proxying disabled for this hostname. Record the provider’s original hostname before moving domains. [Active domain and domain moves](docs/DOMAIN_SWAP.md) · [Bot-Hosting domain guide](https://bot-hosting.net/docs/guides/link-a-domain)
 
 Use the following production settings with the actual hostname. Keep `TRUST_PROXY=1` when one trusted HTTPS ingress fronts the service. Check the forwarded HTTPS protocol and restrict any direct access to that private upstream port.
 
 ```dotenv
 NODE_ENV=production
-BASE_DOMAIN=your-actual-hostname.apps.bot-hosting.cloud
+BASE_DOMAIN=docksite.dpdns.org
+LEGACY_PLATFORM_HOST=jra1rczj3i.apps.bot-hosting.cloud
 URL_SCHEME=https
 URL_MODE=path
 TRUST_PROXY=1
 DATABASE_PATH=./storage/database.sqlite
 UPLOAD_DIR=./storage/uploads
 REPOSITORY_URL=https://github.com/gsor56/Docksite
+PROJECTS_ENABLED=false
+PROJECTS_DEMO=false
+ADMIN_API_ENABLED=false
 ```
 
-Set fresh private values for SESSION_SECRET, CMS_SESSION_SECRET, ANALYTICS_HASH_SECRET and SETUP_TOKEN. `npm run configure` can generate these on the host when there is no existing `.env`. Edit the production settings after generation. Leave the deployment's `SERVER_PORT` in control of the listener. Production public URLs use HTTPS on the managed hostname.
+Keep the existing private session and analytics values for an in-place release. For a new deployment, `npm run configure` can generate `SESSION_SECRET`, `CMS_SESSION_SECRET`, `ANALYTICS_HASH_SECRET` and `SETUP_TOKEN` when there is no existing `.env`. Leave the deployment’s `SERVER_PORT` in control of the listener. `LEGACY_PLATFORM_HOST` works once the updated release is running and the provider still forwards that previous hostname.
 
 After startup, verify the public homepage, `/tools`, `/cms/login` and `/sitemap.xml` on that hostname. Open `/cms/setup` over HTTPS to create the real owner using the private setup token if this is a new database. Clear the setup token after owner creation.
 
@@ -34,7 +38,7 @@ After startup, verify the public homepage, `/tools`, `/cms/login` and `/sitemap.
 
 | Group                | Variables                                                                                              |
 | -------------------- | ------------------------------------------------------------------------------------------------------ |
-| Public URL           | BASE_DOMAIN, URL_MODE, URL_SCHEME, NODE_ENV                                                            |
+| Public URL           | BASE_DOMAIN, LEGACY_PLATFORM_HOST, URL_MODE, URL_SCHEME, NODE_ENV                                      |
 | Listener/proxy       | SERVER_PORT, PORT, CMS_PORT, LINK_PORT, TRUST_PROXY                                                    |
 | Persistent storage   | DATABASE_PATH, UPLOAD_DIR, UPLOAD_MAX_BYTES                                                            |
 | Sessions             | SESSION_SECRET, CMS_SESSION_SECRET, SESSION_TTL_SECONDS                                                |
@@ -78,7 +82,7 @@ An authorized HTTPS demo can run with `PROJECTS_DEMO=true` and a fresh `PROJECTS
 
 ## Switch to the owned .tech domain later
 
-After authorization, configure actual DNS/certificates/proxy and update BASE_DOMAIN, URL_SCHEME and URL_MODE as needed. Restart all processes and verify generated canonicals, Open Graph/JSON-LD URLs, sitemap, cookies, CMS review links and short links.
+After authorization, attach and verify the new hostname, then update `BASE_DOMAIN`, `LEGACY_PLATFORM_HOST`, `URL_SCHEME` and `URL_MODE` as needed. Restart all processes and verify generated canonicals, Open Graph and JSON-LD URLs, sitemap, cookies, CMS review links and short links. [Domain swap and rollback](docs/DOMAIN_SWAP.md)
 
 When you control `docksite.tech`, wildcard DNS and a matching certificate allow the gateway to serve published tool addresses such as `name.docksite.tech`. Set `BASE_DOMAIN=docksite.tech`, `URL_SCHEME=https` and `URL_MODE=subdomain` for that topology. Public tool landing pages remain on the main domain and external tool hosts redirect to the approved projects.
 
