@@ -24,7 +24,7 @@ The review recipient is configured privately. SMTP remains unset, so owner revie
 - The public sitemap and llms.txt follow published content. robots.txt allows all user agents and humans.txt provides project credits.
 - Tool subdomains use the configured base domain and require real hosting, DNS and certificates.
 - The platform starts from root index.js and honors the assigned SERVER_PORT. Bot-Hosting can run the platform, CMS mount and tool mounts as one Node.js process.
-- The staged domain release adds a configurable redirect from the former platform hostname. Privacy and Terms describe live behavior and include contact placeholders and the temporary public address notice. [Domain setup and rollback](DOMAIN_SWAP.md)
+- Release `7c613da` is live with a configurable redirect from the former platform hostname. Privacy and Terms describe live behavior and include contact placeholders and the temporary public address notice. [Domain setup and rollback](DOMAIN_SWAP.md)
 
 ## Checks actually run
 
@@ -41,6 +41,7 @@ The review recipient is configured privately. SMTP remains unset, so owner revie
 - A production-style startup test migrated a clean database, used the assigned SERVER_PORT and served HTTPS canonical links and Secure CMS cookies through simulated ingress.
 - Cloudflare and two public resolvers confirmed the DNS-only custom hostname. Playwright opened the approved homepage at `https://docksite.dpdns.org/`. The live sitemap uses that hostname, HTTP redirects to HTTPS, and both login cookies are host-only and Secure. A SQLite online backup and an archive of the actual running source were downloaded and checksum-verified before preparing the release.
 - The 38-test suite, lint and formatting checks passed for the domain release. Both the candidate and live-source rollback were exercised on the same disposable SQLite database. The redirect preserved the old path and query, and the rollback preserved the existing test short link and all six core migrations.
+- The hosted release passed checks for 14 public pages and assets, the old-address and HTTPS redirects, host-only Secure cookies, policy pages and crawler metadata. The live SQLite and uploads paths match the previous deployment. SQLite passed integrity and foreign-key checks with six core migrations. Managed publishing, demo mode and the admin API are off.
 
 Direct dependencies retain Node 20-compatible engine requirements. Native SQLite availability must be checked on the eventual host. Browser verification artifacts are ignored under storage.
 
@@ -50,7 +51,7 @@ Uptime alerts, the roadmap and contributor directory, an integrations catalog, f
 
 Public legal operator, jurisdiction and age rules, retention, processors and maintained contact channels need decisions and review. Production app cleanup is a separate command. Rate limits are per process. SMTP records recipient acceptance.
 
-Bot-Hosting runs Node 24 with root `index.js` at `https://docksite.dpdns.org/`. The provider alias still returns a routing 404 on the current release. The README gives the Developer API lookup, CMS and crawler endpoints, and recovery steps. Initial owner setup uses `/cms/setup`.
+Bot-Hosting runs Node 24 from `/release-7c613da/index.js` at `https://docksite.dpdns.org/`. The provider alias redirects to the custom hostname. Persistent SQLite and uploads are under `/home/container/storage`, and the previous source is still at the volume root. The README gives the Developer API lookup, CMS and crawler endpoints, and recovery steps. Initial owner setup uses `/cms/setup`.
 
 ## Suggested next work
 

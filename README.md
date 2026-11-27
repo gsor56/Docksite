@@ -94,7 +94,7 @@ Use npm start --workspace with the same workspace names for non-watch execution.
 
 ## Live deployment and debugging
 
-The **Docksite** deployment on Bot-Hosting.net runs Node 24 from root `index.js`. The app listens on the hosting-assigned `SERVER_PORT`. The provider terminates HTTPS and forwards the site, CMS mount and tool mounts to that single process.
+The **Docksite** deployment on Bot-Hosting.net runs release `7c613da` on Node 24 from `/home/container/release-7c613da/index.js`. The panel entry file is `index.js`, and the custom start command selects the active release. The app listens on the assigned `SERVER_PORT`. SQLite and uploads use absolute paths under `/home/container/storage`. The volume-root source remains available for rollback. [Live startup and storage](DEPLOYMENT.md)
 
 | Surface           | Live URL                               |
 | ----------------- | -------------------------------------- |
@@ -111,7 +111,7 @@ The **Docksite** deployment on Bot-Hosting.net runs Node 24 from root `index.js`
 | LLM discovery     | https://docksite.dpdns.org/llms.txt    |
 | Project credits   | https://docksite.dpdns.org/humans.txt  |
 
-The live site uses `BASE_DOMAIN=docksite.dpdns.org`, `NODE_ENV=production`, `URL_MODE=path`, `URL_SCHEME=https` and `TRUST_PROXY=1`. Cloudflare resolves the DNS-only CNAME to Bot-Hosting’s ingress. Bot-Hosting serves TLS and redirects HTTP to HTTPS. The previous `jra1rczj3i.apps.bot-hosting.cloud` hostname still reaches this deployment and currently returns Docksite’s tool-not-found page. The staged release adds an optional `LEGACY_PLATFORM_HOST` redirect for it.
+The live site uses `BASE_DOMAIN=docksite.dpdns.org`, `NODE_ENV=production`, `URL_MODE=path`, `URL_SCHEME=https` and `TRUST_PROXY=1`. Cloudflare resolves the DNS-only CNAME to Bot-Hosting’s ingress. Bot-Hosting serves TLS and redirects HTTP to HTTPS. `LEGACY_PLATFORM_HOST` redirects requests from `jra1rczj3i.apps.bot-hosting.cloud` to the custom domain, with the path and query preserved for GET and HEAD.
 
 The live shortener mount returns 404 while its listing is unpublished. First-owner setup uses the private setup token and closes when an owner exists. Managed publishing and the admin API are off for this rollout. [Deployment instructions](DEPLOYMENT.md) · [Domain setup and rollback](docs/DOMAIN_SWAP.md)
 
@@ -151,9 +151,9 @@ $siteResources = Invoke-RestMethod "$siteApi/resources" -Headers $serverHeaders 
 
 1. Check the exact live hostname above against the response from the Domains tab or API. Check the homepage and `/api/tools` first. If the homepage fails, read the console or the deployment's API logs and check the startup file, Node version and whether the app bound to the assigned port. The same process serves public pages and CMS. For CMS issues, also check the forwarded HTTPS scheme and Secure cookies.
 2. Compare crawler responses on that hostname. The homepage, `/robots.txt`, `/sitemap.xml`, `/llms.txt` and `/humans.txt` should return 200. The sitemap and canonical links should use the live hostname. CMS login and setup carry `noindex`.
-3. Before an authorized release, download and verify a consistent SQLite backup and the running source files. Transfer source paths relative to the project root. The Files tab, SFTP and the API support this. The API can issue a signed upload URL and extract a ZIP at the volume root. Keep local `.env`, `storage/`, `node_modules/` and `.git/` out of the release archive. [Backup and rollback steps](docs/DOMAIN_SWAP.md)
-4. Restart the deployment after a production EJS update to reload cached templates. Check that the provider reports a running process and smoke-test the updated public page, stylesheet, directory and CMS over HTTPS. An accepted restart request confirms the signal was sent. Verify the page served after the restart.
-5. To recover from a view regression, restore the previous source files from the backup and restart. Keep the host's environment, `storage/database.sqlite`, its WAL and SHM files, and `storage/uploads/` intact. Use disposable databases for workflow checks. [Full hosting instructions](DEPLOYMENT.md)
+3. Before an authorized release, download and verify a consistent SQLite backup and the running source files. Upload the release to a separate folder within the deployment volume. Keep local `.env`, `storage/`, Windows `node_modules/` and `.git/` out of the archive. Verify the new release there with disposable SQLite before changing Startup. [Backup and rollback steps](docs/DOMAIN_SWAP.md)
+4. Update the start command to select the verified release and check whether Bot-Hosting restarts it. Confirm that the provider reports a running process and verify the homepage, directory, stylesheet, CMS and former hostname over HTTPS.
+5. To roll back, select the previous source through the start command and restart. Keep the existing absolute database and uploads paths. Use disposable data for rehearsal. [Full hosting instructions](DEPLOYMENT.md)
 
 ## Review email and contacts
 

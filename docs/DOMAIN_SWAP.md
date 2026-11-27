@@ -2,9 +2,9 @@
 
 ## Current host
 
-The Bot-Hosting deployment serves `https://docksite.dpdns.org` through root `index.js` on the assigned `SERVER_PORT`. Cloudflare’s active zone has a DNS-only CNAME from `docksite.dpdns.org` to `ingress.bot-hosting.cloud`. Keep it DNS-only so the Bot-Hosting edge can serve TLS. Public resolvers can return the edge IP because Cloudflare flattens CNAMEs at the zone apex. Keep the existing TXT records while the hostname is attached.
+The Bot-Hosting deployment serves `https://docksite.dpdns.org` from `/release-7c613da/index.js` on the assigned `SERVER_PORT`. Cloudflare’s active zone has a DNS-only CNAME from `docksite.dpdns.org` to `ingress.bot-hosting.cloud`. Keep it DNS-only so the Bot-Hosting edge can serve TLS. Public resolvers can return the edge IP because Cloudflare flattens CNAMEs at the zone apex. Keep the existing TXT records while the hostname is attached.
 
-The provider’s original hostname is `jra1rczj3i.apps.bot-hosting.cloud`. It reaches Docksite but currently returns a routing 404. The staged release accepts `LEGACY_PLATFORM_HOST` as one exact former hostname. It sends uncached HTTP 302 redirects for GET and HEAD, preserving the request path and query. The target comes from `BASE_DOMAIN` and `URL_SCHEME`. Forms and signed requests should use the canonical hostname directly.
+The provider’s original hostname is `jra1rczj3i.apps.bot-hosting.cloud`. It is configured as `LEGACY_PLATFORM_HOST` and sends uncached HTTP 302 redirects for GET and HEAD, preserving the request path and query. The target comes from `BASE_DOMAIN` and `URL_SCHEME`. Forms and signed requests use the canonical hostname directly.
 
 ## Move to a .tech or .live domain
 
@@ -26,6 +26,6 @@ For a later managed launch, set `PROJECT_DOMAIN_SUFFIX` to the exact managed Clo
 
 The candidate and a verified archive of the running release were rehearsed on Node 24 with the same disposable SQLite database. The previous release started again after the candidate, and both served the test short link and the same six core migrations.
 
-1. Rehearse the candidate and previous source snapshots with the same disposable database and uploads. Keep the hosting version of Node and the corresponding lockfile for each source snapshot.
-2. On rollback, restore the previous source snapshot and its lockfile, and remove only the source files introduced by the failed release. Restore the captured non-secret hostname and flag settings if they changed. Keep the persistent database and uploads. Use the same `index.js` startup and assigned port.
-3. Confirm the previous homepage and CMS login, canonical URL, and that the storage points to the expected database. The managed and admin migrations are feature-gated. If SQLite itself must be restored, stop writers first, account for writes since the snapshot, restore through SQLite from the verified copy and check integrity before starting again.
+1. Keep the current and previous source directories and lockfiles until verification is complete. Rehearse both against the same disposable database and uploads.
+2. To roll back release `7c613da`, restore **Startup → Start command** to `npm ci --omit=dev --no-audit --no-fund && exec node index.js`. That command uses the previous source at the volume root. Keep Node 24, the assigned port and the absolute database and upload paths. Restart if the provider leaves the process offline. If the original source is unavailable, use the verified source archive and its lockfile.
+3. Confirm the previous homepage, CMS login, canonical URL and database path. If SQLite itself must be restored, stop writers first, account for writes since the snapshot, restore through SQLite from the verified copy and check integrity before starting again.

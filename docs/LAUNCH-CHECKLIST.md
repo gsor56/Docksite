@@ -57,7 +57,7 @@ For environment setup, a throwaway Cloudflare test and rollback, use the [operat
 - [ ] Finish local tests/lint/format/browser checks and inspect Git changes for secrets/data.
 - [ ] Obtain permission for any commit/push or other remote action outside the current local task.
 - [x] Verify Docksite’s homepage, CMS login and sitemap on the custom Bot-Hosting HTTPS hostname.
-- [ ] Verify the former provider hostname redirects after the approved production update.
+- [x] Verify the former provider hostname redirects to the custom hostname and preserves the path and query.
 - [ ] Repeat verification after switching to the owned .tech hostname; retained short URLs require an explicit transition plan.
 
 See [DEPLOYMENT](../DEPLOYMENT.md) for the staged workflow and [HANDOFF](HANDOFF.md) for actual local checks.

@@ -4,6 +4,7 @@ This records local implementation work, not public product releases. Public rele
 
 ## 2026-11-27
 
+- Recorded the live Bot-Hosting release, its startup command, persistent storage paths and rollback command.
 - Added a configuration-driven redirect for the previous platform hostname. Updated Privacy and Terms and documented the live custom domain and rollback.
 - Enabled isolated HTTPS demos with mock DNS, email suppression and noindex.
 - Made application session cookies host-only and replaced CLI TOTP output with a private enrollment QR image.

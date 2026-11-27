@@ -9,6 +9,16 @@
 
 Use the Files tab or SFTP for uploads. The Domains, Startup and power controls are managed from the authenticated panel or Developer API. [Bot-Hosting setup guide](https://bot-hosting.net/docs/guides/set-up-a-deployment)
 
+### Current production startup
+
+Release `7c613da` runs from `/release-7c613da` in the deployment volume. The panel entry file is `index.js`. **Startup → Start command** is run from `/home/container`.
+
+```sh
+npm ci --prefix ./release-7c613da --omit=dev --no-audit --no-fund && exec node ./release-7c613da/index.js
+```
+
+The previous source is still at the volume root. The explicit storage paths below let either entry point use the same SQLite database and uploads. [Rollback instructions](docs/DOMAIN_SWAP.md#roll-back)
+
 ## The temporary hostname
 
 The production hostname is `docksite.dpdns.org`. In **Domains**, Bot-Hosting expects a DNS-only CNAME to `ingress.bot-hosting.cloud` and manages the TLS certificate. Keep Cloudflare proxying disabled for this hostname. Record the provider’s original hostname before moving domains. [Active domain and domain moves](docs/DOMAIN_SWAP.md) · [Bot-Hosting domain guide](https://bot-hosting.net/docs/guides/link-a-domain)
@@ -22,15 +32,15 @@ LEGACY_PLATFORM_HOST=jra1rczj3i.apps.bot-hosting.cloud
 URL_SCHEME=https
 URL_MODE=path
 TRUST_PROXY=1
-DATABASE_PATH=./storage/database.sqlite
-UPLOAD_DIR=./storage/uploads
+DATABASE_PATH=/home/container/storage/database.sqlite
+UPLOAD_DIR=/home/container/storage/uploads
 REPOSITORY_URL=https://github.com/gsor56/Docksite
 PROJECTS_ENABLED=false
 PROJECTS_DEMO=false
 ADMIN_API_ENABLED=false
 ```
 
-Keep the existing private session and analytics values for an in-place release. For a new deployment, `npm run configure` can generate `SESSION_SECRET`, `CMS_SESSION_SECRET`, `ANALYTICS_HASH_SECRET` and `SETUP_TOKEN` when there is no existing `.env`. Leave the deployment’s `SERVER_PORT` in control of the listener. `LEGACY_PLATFORM_HOST` works once the updated release is running and the provider still forwards that previous hostname.
+Keep the existing private session and analytics values for an in-place release. For a new deployment, `npm run configure` can generate `SESSION_SECRET`, `CMS_SESSION_SECRET`, `ANALYTICS_HASH_SECRET` and `SETUP_TOKEN` when there is no existing `.env`. Leave the deployment’s `SERVER_PORT` in control of the listener. `LEGACY_PLATFORM_HOST` redirects the previous Bot-Hosting hostname while the provider forwards it to this deployment.
 
 After startup, verify the public homepage, `/tools`, `/cms/login` and `/sitemap.xml` on that hostname. Open `/cms/setup` over HTTPS to create the real owner using the private setup token if this is a new database. Clear the setup token after owner creation.
 
