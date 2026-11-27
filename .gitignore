@@ -3,6 +3,7 @@ node_modules/
 .env.*
 !.env.example
 storage/
+/storage/screenshot-tmp/
 uploads/
 .uploads/
 media-uploads/

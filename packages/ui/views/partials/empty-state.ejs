@@ -3,6 +3,6 @@
   <div class="empty-state-copy">
     <h3><%= heading %></h3>
     <% if (message) { %><p><%= message %></p><% } %>
-    <a class="btn btn-secondary" href="<%= actionHref %>"><%= actionLabel %></a>
+    <a class="btn<%= typeof primary !== 'undefined' && primary ? '' : ' btn-secondary' %>" href="<%= actionHref %>"><%= actionLabel %></a>
   </div>
 </section>

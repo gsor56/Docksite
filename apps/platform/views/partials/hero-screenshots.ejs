@@ -1,0 +1,33 @@
+<figure class="hero-collage">
+  <div class="screenshot-stage">
+    <% for (const [kind, file, address, height, alt] of [
+      ['directory', 'directory', 'docksite', 1000, 'Docksite tool directory with category filters and four demo listings'],
+      ['shortener', 'shortener', 'link.docksite', 936, 'URL Shortener dashboard with sample links and their click counts'],
+      ['cms', 'cms-tools', 'cms.docksite', 900, 'Docksite CMS tools list with four published demo listings']
+    ]) { const path = '/assets/img/shots/' + file; %>
+      <div class="browser-frame frame-<%= kind %>">
+        <div class="browser-bar" aria-hidden="true">
+          <span class="browser-dots"><span></span><span></span><span></span></span>
+          <span class="browser-address"><%= address %></span>
+        </div>
+        <img src="<%= path %>.webp" srcset="<%= path %>.webp 1x, <%= path %>@2x.webp 2x" width="1440" height="<%= height %>" alt="<%= alt %>" loading="<%= kind === 'directory' ? 'eager' : 'lazy' %>" decoding="async">
+      </div>
+    <% } %>
+  </div>
+  <figcaption>The directory, the CMS and the URL Shortener, running on one platform. <span>Demo data shown.</span></figcaption>
+</figure>
+<script nonce="<%= nonce %>">
+  (() => {
+    const collage = document.querySelector('.hero-collage');
+    const frames = Array.from(collage.querySelectorAll('.browser-frame'));
+    for (const frame of frames) {
+      const image = frame.querySelector('img');
+      const hide = () => {
+        frame.hidden = true;
+        if (frames.every(item => item.hidden)) collage.hidden = true;
+      };
+      image.addEventListener('error', hide, { once: true });
+      if (image.complete && !image.naturalWidth) hide();
+    }
+  })();
+</script>

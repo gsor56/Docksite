@@ -1,17 +1,25 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
-<section class="hero product-hero" data-reveal>
-  <div class="hero-background" aria-hidden="true"><%- include('partials/subdomain-stack', { compact: false }) %></div>
+<section class="hero product-hero">
   <div class="product-hero-grid">
     <div class="hero-copy">
+      <div class="hero-background" aria-hidden="true"><%- include('partials/subdomain-stack', { compact: false }) %></div>
       <h1>Small tools, each with its own address.</h1>
       <p class="hero-subline">Find independent web tools in an open-source directory.</p>
-      <div class="btn-row">
-        <a class="btn btn-small hero-primary" href="/tools">Browse tools <%- include('partials/arrow') %></a>
+      <form class="hero-search" method="get" action="/tools" role="search" aria-label="Tool directory">
+        <label class="sr-only" for="hero-search">Search tools</label>
+        <%- include('partials/icons', { icon: 'search' }) %>
+        <input id="hero-search" type="search" name="search" maxlength="200" placeholder="Search tools...">
+        <button type="submit" aria-label="Search tools"><%- include('partials/arrow') %></button>
+      </form>
+      <div class="hero-links">
         <a class="hero-submit" href="/build">Submit a project</a>
+        <% if (repositoryUrl) { %>
+          <a class="hero-source" href="<%= repositoryUrl %>"><%= /^https?:\/\/(?:www\.)?github\.com\//i.test(repositoryUrl) ? 'MIT licensed, source on GitHub' : 'MIT-licensed source code' %></a>
+        <% } %>
       </div>
     </div>
-    <%- include('partials/shortener-preview') %>
+    <%- include('partials/hero-screenshots') %>
   </div>
 </section>
 <%- include('partials/popular-tools') %>

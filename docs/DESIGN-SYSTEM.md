@@ -16,7 +16,7 @@ EJS sources live in packages/ui/views/partials. packages/ui/index.js loads the l
 | ------------------------- | ---------------------------------------------------------------------------- |
 | --bg                      | #fafafa                                                                      |
 | --text                    | #111111                                                                      |
-| --muted                   | #565656                                                                      |
+| --muted                   | #444                                                                         |
 | --border                  | #e5e5e5                                                                      |
 | --accent / --accent-hover | #2563eb / #1d4ed8                                                            |
 | --blue-tint               | #eaf1ff                                                                      |
@@ -29,7 +29,7 @@ EJS sources live in packages/ui/views/partials. packages/ui/index.js loads the l
 | --input-radius            | Inherits --radius                                                            |
 | --pill-radius             | 999px                                                                        |
 | --card-padding            | 40px; 28px below 768px                                                       |
-| --section-space           | 120px; 72px below 768px                                                      |
+| --section-space           | 112px desktop, 72px below 768px                                              |
 | --grid-gap                | 24px                                                                         |
 | --card-border             | 1.5px solid var(--text)                                                      |
 | --transition              | 150ms ease                                                                   |
@@ -40,33 +40,33 @@ CMS overrides: background #000, surface #111, text #f5f5f5, muted #aaa, divider 
 
 ## Typography
 
-Body: Poppins 17px/1.5; weights 400/500/600 are hosted locally. Public H1/H2 use Instrument Serif 400, tracking -.03em, line-height .98, balanced wrapping.
+Public body text uses Poppins 18px/1.6 with 16px secondary copy and 14px metadata. Weights 400/500/600 are hosted locally. Public H1/H2 use Instrument Serif 400, tracking -.03em, line-height .98, balanced wrapping.
 
-- Hero H1: clamp(52px, 6.6vw, 96px), line-height .98, with a mobile override.
+- Hero H1 uses clamp(56px, 7vw, 104px) and line-height .98. Its subline is 22px.
 - Inner H1: clamp(48px, 6vw, 88px).
 - Section H2: clamp(40px, 4.5vw, 64px).
 - Information section H2: clamp(32px, 3vw, 44px).
 - Cards: Poppins 600, clamp(28px, 2.8vw, 36px), tracking -.02em.
 - Resource cards: clamp(26px, 2.5vw, 34px).
 - Page subline: bold sans, clamp(20px, 2vw, 26px).
-- Metadata/code: monospace 13px/1.6.
-- Optional eyebrow: 12px uppercase, .14em tracking. Omit redundant CMS/role slogans.
+- Public metadata and code use monospace 14px/1.6.
+- The public eyebrow is 14px uppercase with .14em tracking.
 
 CMS page H1: Poppins 600, clamp(32px, 4vw, 48px), line-height 1.1. Its ghost words use a smaller sans treatment at .025 opacity.
 
 ## Layout and rhythm
 
-.container is at most 1200px with 48px total horizontal gutter on desktop; mobile rules tighten the gutter. .main has no extra padding. .section uses section-space above/below; .page-section uses it below. .page-header uses 88px top and 72px bottom on desktop, with mobile overrides.
+.site-platform .container caps the public content at 1280px with 32px side gutters on desktop and 24px on mobile. .main has no extra padding. .section uses section-space above and below. .page-section uses it below. .page-header uses 88px top and 72px bottom on desktop, with mobile overrides.
 
-.grid has three equal minmax columns and 24px gap, falling to one on small screens. The tool directory uses four columns on desktop and 16px gaps. The homepage gives the hero more space than its directory grid and builder band. .tool-detail-layout uses 1.7fr/1fr and a 72px gap. .form-page is a centered narrow form wrapper. .auth-layout splits panel/form and stacks on mobile.
+.grid has three equal minmax columns and a 24px gap, falling to one on small screens. The homepage directory uses three columns on desktop, two on tablet and one on narrow screens with a 360px minimum section height. The full Tools page has four columns on desktop. The hero centers its content in at least `calc(100vh - 80px)` and uses 64px top padding. The search sits to the left of three browser-framed app captures. At 900px and below, the search comes first and the collage shows the directory and shortener. The builder band uses 56px desktop padding and a 40px serif heading. .tool-detail-layout uses 1.7fr/1fr and a 72px gap. .form-page is a centered narrow form wrapper. .auth-layout splits panel/form and stacks on mobile.
 
 .reading-width is max 760px. .information-layout is max 960px. Information paragraphs use 1.8 line-height and pre-line whitespace. .prose-section separates topics by 56px, 40px on mobile. Do not place dense policy prose in three-column cards.
 
 ## Buttons and links
 
-.btn uses 12px corners, a 66px minimum height, 20px 32px padding, Poppins 600 18px, and white text on blue. The navigation submission CTA and homepage Browse tools button use pill corners. .btn-secondary is outlined and transparent and fills on hover. .btn-small is 46px minimum, 12px 22px, 15px text. CMS buttons use compact overrides.
+Public .btn controls use 12px corners, a 56px minimum height, 18px Poppins and white text on blue. The navigation submission CTA, homepage search and homepage category filters use pill corners. .btn-secondary is outlined and transparent and fills on hover. CMS buttons use compact overrides.
 
-The Browse tools arrow is trusted inline SVG and nudges 4px on hover. .btn-row wraps controls with a 16px gap. Forms use full-width submit buttons.
+The 64px homepage search uses a circular submit control with the trusted SVG arrow. .btn-row wraps controls with a 16px gap. Forms use full-width submit buttons where the form layout calls for one.
 
 Body links retain a 1.5px underline and 3px offset; hover turns the underline blue. Nav, buttons and card headline links intentionally remove the underline. Do not leave default browser controls.
 
@@ -80,17 +80,17 @@ Body links retain a 1.5px underline and 3px offset; hover turns the underline bl
 
 ## Header and footer
 
-partials/header.ejs supplies a skip link, trusted lockup, concise desktop nav and native details mobile menu. Header is sticky, about 88px desktop, with no visible divider until layout.js adds is-scrolled. CMS uses docksite-lockup-white.svg.
+partials/header.ejs supplies a skip link, trusted lockup, concise desktop nav and native details mobile menu. The public header is sticky and 80px tall with 17px text links and 44px minimum navigation targets. The divider appears when layout.js adds is-scrolled. CMS uses docksite-lockup-white.svg.
 
 nav-links.ejs has scope-aware navigation and a staff Manage disclosure. Do not put every public page in the header.
 
-library-footer.ejs groups Product, Platform, Legal and Open source beside the brand and directory description. It links to the configured source and ends with the serif wordmark. The footer has four columns and uses two below 768px. CMS keeps its sans override and its existing resources.
+library-footer.ejs groups Product, Platform, Legal and Open source beside the brand and directory description. Its links use 16px text and #444. It links to the configured source and ends with the serif wordmark. The footer has four columns and uses two below 768px. CMS keeps its sans override and its existing resources.
 
 ## Decorative typography and motion
 
-page-header.ejs accepts a heading, optional eyebrow and subline, and either a ghost word or the compact Subdomain Stack. These backgrounds are clipped, pointer-events none and aria-hidden. The homepage uses the full Subdomain Stack on the right behind the plain shortener preview.
+page-header.ejs accepts a heading, optional eyebrow and subline, and either a ghost word or the compact Subdomain Stack. These backgrounds are clipped, pointer-events none and aria-hidden. The homepage stack is clipped behind the headline and search column below the header.
 
-packages/ui/views/partials/subdomain-stack.ejs renders decorative address rows. Rows use display serif, 4% black prefixes, 3% suffixes, one blue active layer and a CSS opacity mask. layout.js handles capped horizontal parallax and six-second tint cycling, pauses when hidden and honors reduced motion.
+packages/ui/views/partials/subdomain-stack.ejs renders decorative address rows. The homepage uses three rows at 4% opacity with a fixed blue hue for `link.docksite`. The opacity mask keeps the copy legible. The screenshot frames have 14px corners, a 36px toolbar and a staggered fade-up at 80ms intervals. Parallax and entry animation respect reduced motion.
 
 Sections with data-reveal fade up 16px over 400ms after IntersectionObserver enhancement. They are visible without JavaScript. Reduced motion disables animation/reveals/parallax/cycling and keeps a static active row.
 
@@ -102,7 +102,7 @@ coming-soon.ejs uses an outlined card, Docksite geometry, Coming soon pill, spec
 
 draft-notice.ejs visibly identifies implementation-informed legal drafts and unresolved decisions. Drafts remain locally readable with noindex and sitemap exclusion.
 
-empty-state.ejs uses the three-squares/base SVG, a short heading and real CTA. Distinguish an implemented empty inbox from an unimplemented feature. errors/404.ejs uses huge serif numbering and a real return button. Loading states are in the real directory enhancement, not decorative skeleton pages.
+empty-state.ejs uses the three-squares/base SVG, a short serif heading and a real CTA. The empty homepage directory uses the larger illustrated card and a primary submission button. errors/404.ejs uses large serif numbering and a real return button. Directory loading states follow catalog requests.
 
 ## Example usage
 
