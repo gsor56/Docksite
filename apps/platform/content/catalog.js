@@ -714,12 +714,21 @@ export const docArticles = {
             section('Choose an address', [
               'Pick a name for a free .' +
                 config.PROJECT_DOMAIN_SUFFIX +
-                ' subdomain or use the hostname in your approved tool URL. Docksite sets up DNS and HTTPS for its subdomains and redirects visitors to the approved tool.',
+                ' subdomain or use the hostname in your approved tool URL. The workspace shows how DNS and HTTPS are handled for your address.',
               'For your own domain, add the exact hostname to your tool in your hosting provider’s settings and confirm it opens over HTTPS with a valid certificate. Add the TXT record shown in the workspace at _docksite.<your-hostname> and keep it while the project is live.',
             ]),
+            ...(config.PROJECT_DNS_MODE === 'github-pages'
+              ? [
+                  section('Use GitHub Pages with a Docksite subdomain', [
+                    'Submit the default Pages address for the public repository. In the CMS, choose a Docksite subdomain, add the ownership file to the Pages source and select Verify Pages site.',
+                    'In the repository’s Settings → Pages, save the exact hostname as the custom domain. Select Create DNS record in the CMS. Docksite adds a DNS-only CNAME to your GitHub Pages address.',
+                    'Wait for GitHub Pages to issue its certificate, then enable Enforce HTTPS in Pages. Your host must serve the exact hostname with a valid certificate and the matching ownership file before the listing goes live.',
+                  ]),
+                ]
+              : []),
             section('Prove ownership and publish', [
               'Serve the exact ownership line shown in the workspace at /.well-known/docksite.txt on your tool host. The file must be public over HTTPS. Keep tool redirects on the same registered domain.',
-              'Select Verify and publish. When the state is live, open View listing to check the directory landing page. If a DNS change is pending, check Domain status in the workspace.',
+              'Follow the verification steps under Domain status in the workspace. When the state is live, open View listing to check the directory landing page.',
             ]),
             section('Maintain your listing', [
               'Update your name, tagline and description in Listing editor. A new URL, repository or domain returns the project to review. View reports shows directory traffic, domain checks and abuse-report summaries.',
