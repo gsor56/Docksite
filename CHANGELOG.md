@@ -2,6 +2,10 @@
 
 This records local implementation work, not public product releases. Public release notes are CMS-managed database records visible at /changelog only after publication. No historical releases are fabricated.
 
+## 2026-11-29
+
+- Added a GitHub Pages certificate status to the CMS and documented the 24-hour wait, conflicting records and CAA checks.
+
 ## 2026-11-27
 
 - Tightened managed DNS record checks. Added a publishing pause, a record cap, and laptop visibility for waiting and approved projects.

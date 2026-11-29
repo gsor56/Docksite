@@ -504,14 +504,16 @@ test('the managed DNS limit counts both tracked records and pending allocations'
 test('GitHub Pages waits for exact binding and HTTPS before publishing its managed CNAME', async () => {
   const { config } = await import('@docksite/config');
   const { createGitHubPagesChecks } = await import('@docksite/utils/project-network');
+  const { HttpError } = await import('@docksite/utils/http');
   const { cloudflareDnsProvider } = await import('@docksite/utils/dns-provider');
   const { insertUser } = await import('@docksite/db/repositories/users');
   const { reconcileProjectDns, restoreProject, verifyAndPublish } =
     await import('@docksite/utils/project-publishing');
+  const pagesPassword = randomBytes(20).toString('hex');
   const developer = insertUser({
     username: 'pages-fixture',
     email: 'pages-fixture@example.com',
-    passwordHash: await bcrypt.hash(randomBytes(20).toString('hex'), 4),
+    passwordHash: await bcrypt.hash(pagesPassword, 4),
   });
   const staff = { operator: 'demo-reviewer' };
   const local = {
@@ -525,7 +527,8 @@ test('GitHub Pages waits for exact binding and HTTPS before publishing its manag
   const source = 'https://example.github.io/published-project/';
   let boundHost = null;
   let prefix = '';
-  let validCertificate = false;
+  let httpsError = 'ENOTFOUND';
+  let matchingProof = true;
   let creates = 0;
   let removes = 0;
   let record;
@@ -562,7 +565,7 @@ test('GitHub Pages waits for exact binding and HTTPS before publishing its manag
             assert.match(probe, /^\/\.well-known\/docksite-binding-[a-f0-9-]{36}$/);
             assert.equal(limit, 0);
             if (!boundHost) return { status: 404 };
-            const scheme = validCertificate ? 'https://' : 'http://';
+            const scheme = httpsError ? 'http://' : 'https://';
             return { status: 301, location: scheme + boundHost + prefix + probe };
           }
           assert([source, source + '.well-known/docksite.txt'].includes(url.href));
@@ -570,7 +573,11 @@ test('GitHub Pages waits for exact binding and HTTPS before publishing its manag
         }
         assert.equal(url.hostname, domain.hostname);
         assert.equal(url.protocol, 'https:');
-        return { status: validCertificate ? 200 : 404, body: domain.ownership_value };
+        if (httpsError)
+          throw new HttpError(422, 'The public HTTPS host could not be reached.', {
+            cause: { code: httpsError },
+          });
+        return { status: 200, body: matchingProof ? domain.ownership_value : 'different proof' };
       },
     });
     const zoneId = '3'.repeat(32);
@@ -621,9 +628,37 @@ test('GitHub Pages waits for exact binding and HTTPS before publishing its manag
     assert.equal(creates, 1);
     assert.equal(repository.domainFor(project.id).dns_record_id, record.id);
     assert.equal(repository.listingFor(project.id), undefined);
-    validCertificate = true;
+    const workspace = new Client(cms);
+    assert.equal(
+      (await workspace.post('/login', { email: developer.email, password: pagesPassword })).status,
+      302,
+    );
+    const workspaceHtml = async () => {
+      const response = await workspace.request('/projects/' + project.id);
+      assert.equal(response.status, 200);
+      return response.text();
+    };
+    const waiting = '<strong>Waiting for certificate</strong>';
+    const dnsPending = await workspaceHtml();
+    assert(dnsPending.includes('Waiting for HTTPS verification.'));
+    assert(!dnsPending.includes(waiting));
+
+    httpsError = 'ERR_TLS_CERT_ALTNAME_INVALID';
+    assert.equal((await verify()).state, 'domain_chosen');
+    assert.equal(repository.listingFor(project.id), undefined);
+    assert((await workspaceHtml()).includes(waiting));
+
+    httpsError = null;
+    matchingProof = false;
+    assert.equal((await verify()).state, 'domain_chosen');
+    const wrongProof = await workspaceHtml();
+    assert(wrongProof.includes('GitHub Pages did not serve the matching ownership file.'));
+    assert(!wrongProof.includes(waiting));
+
+    matchingProof = true;
     assert.equal((await verify()).state, 'live');
     assert.equal(creates, 1);
+    assert(!(await workspaceHtml()).includes(waiting));
     repository.reviewProject(project.id, staff, 'suspended', 'Isolated safety test');
     await reconcileProjectDns(project.id, provider, pagesChecks);
     assert.equal(removes, 1);

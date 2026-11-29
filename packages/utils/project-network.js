@@ -8,8 +8,24 @@ import { HttpError } from './http.js';
 import { githubPagesOrigin, githubRepository, httpsUrl } from './project-input.js';
 
 const resolver = new Resolver({ timeout: 2500, tries: 2 });
-const networkError = () => new HttpError(422, 'The public HTTPS host could not be reached.');
+const networkError = (cause) =>
+  new HttpError(422, 'The public HTTPS host could not be reached.', { cause });
 const globalV6 = ipaddr.parse('2000::');
+const certificateErrors = new Set([
+  'CERT_HAS_EXPIRED',
+  'CERT_NOT_YET_VALID',
+  'CERT_REVOKED',
+  'CERT_UNTRUSTED',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_GET_ISSUER_CERT',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+]);
+
+export const githubPagesCertificateError =
+  'GitHub Pages did not present a valid certificate for this hostname.';
 
 export function publicAddress(address) {
   const ip = ipaddr.process(address);
@@ -61,7 +77,7 @@ async function publicRequest(url, limit) {
         );
       },
     );
-    request.on('error', () => reject(networkError()));
+    request.on('error', (error) => reject(networkError(error)));
     request.end();
   });
 }
@@ -155,7 +171,13 @@ export function createGitHubPagesChecks({ request = publicRequest } = {}) {
         );
     },
     async verifyHttps(domain) {
-      await verifySite(httpsUrl('https://' + domain.hostname + '/'), domain);
+      try {
+        await verifySite(httpsUrl('https://' + domain.hostname + '/'), domain);
+      } catch (error) {
+        if (certificateErrors.has(error?.cause?.code ?? error?.code))
+          throw new HttpError(422, githubPagesCertificateError);
+        throw error;
+      }
     },
   };
 }

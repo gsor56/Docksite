@@ -722,7 +722,8 @@ export const docArticles = {
                   section('Use GitHub Pages with a Docksite subdomain', [
                     'Submit the default Pages address for the public repository. In the CMS, choose a Docksite subdomain, add the ownership file to the Pages source and select Verify Pages site.',
                     'In the repository’s Settings → Pages, save the exact hostname as the custom domain. Select Create DNS record in the CMS. Docksite adds a DNS-only CNAME to your GitHub Pages address.',
-                    'Wait for GitHub Pages to issue its certificate, then enable Enforce HTTPS in Pages. Your host must serve the exact hostname with a valid certificate and the matching ownership file before the listing goes live.',
+                    'Allow up to 24 hours after the Pages DNS check passes for GitHub to issue its certificate, then enable Enforce HTTPS in Pages. Docksite checks the exact hostname for a valid certificate and the matching ownership file before the listing goes live.',
+                    'If Pages reports an error, check the CNAME and look for conflicting A, AAAA or TXT records at the hostname. Any applicable CAA restriction must allow Let’s Encrypt.',
                   ]),
                 ]
               : []),

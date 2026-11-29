@@ -55,7 +55,7 @@ With `PROJECTS_ENABLED=true`, sign in to the main app, submit a public GitHub re
 
 The older submission workflow stays available for existing listings and for ideas. With managed projects disabled, working-tool submissions still use **CMS → Submissions** and the existing draft and publish flow.
 
-The managed domain stepper supports a scoped GitHub Pages trial. It checks the repository’s Pages binding and waits for the tool host to serve a valid certificate before the listing goes live. [Publishing guide](docs/PUBLISH_A_PROJECT.md)
+The managed domain stepper supports a scoped GitHub Pages trial. It checks the repository’s Pages binding and shows **Waiting for certificate** when the tracked hostname fails certificate validation. Allow up to 24 hours after Pages validates DNS. [Publishing guide](docs/PUBLISH_A_PROJECT.md)
 
 [Developer publishing guide](docs/PUBLISH_A_PROJECT.md) · [Project lifecycle and DNS configuration](docs/PROJECT_LIFECYCLE.md)
 

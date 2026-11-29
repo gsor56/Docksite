@@ -45,17 +45,25 @@
           <li>Add <code>.well-known/docksite.txt</code> to your Pages source with the line below. Include <code>.nojekyll</code> for a plain static site. Select <strong>Verify Pages site</strong> before attaching the hostname.</li>
           <li>In the approved GitHub repository, open <strong>Settings → Pages → Custom domain</strong> and save <code class="break"><%= domain.hostname %></code>.</li>
           <li>Return here and select <strong>Create DNS record</strong>. Docksite creates a DNS-only CNAME to <code class="break"><%= domain.target %></code>.</li>
-          <li>Wait for GitHub to issue a certificate and enable <strong>Enforce HTTPS</strong> when it appears. Your host must accept the exact hostname and serve it with a valid certificate. Docksite checks HTTPS and the ownership file before it publishes.</li>
+          <li>Allow up to 24 hours after the Pages DNS check passes for GitHub to issue a certificate. Enable <strong>Enforce HTTPS</strong> in Pages when it becomes available. Docksite checks the certificate and ownership file at the exact hostname before publishing.</li>
         </ol>
+        <p>If Pages reports a DNS or certificate error, ask the operator to check for conflicting A, AAAA or TXT records at this hostname and CAA rules that block Let’s Encrypt.</p>
       <% } else { %>
         <% if (!projectsDemo && domain.type === 'subdomain') { %><p>Keep your approved tool online over HTTPS. When this address is active, Docksite serves it over HTTPS and redirects visitors to your tool.</p><% } %>
         <p>Put this line in <code>/.well-known/docksite.txt</code> on the approved tool host.</p>
       <% } %>
       <code class="break"><%= domain.ownership_value %></code>
       <p><%= domain.verified_at ? (domain.dns_mode === 'github-pages' ? 'Pages origin verified ' : 'Verified ') + date(domain.verified_at) : 'Verification pending' %></p>
-      <% if (domain.dns_action === 'publish') { %><p><%= domain.dns_mode === 'github-pages' ? 'Waiting for DNS and HTTPS verification.' : 'DNS activation is pending.' %></p><% } %>
+      <% if (waitingForCertificate) { %>
+        <div class="stack" role="status">
+          <p><strong>Waiting for certificate</strong></p>
+          <p>Docksite created the CNAME. The listing stays private until the hostname serves a valid certificate.</p>
+        </div>
+      <% } else if (domain.dns_action === 'publish') { %>
+        <p><%= domain.dns_mode === 'github-pages' && domain.dns_record_id ? 'Waiting for HTTPS verification.' : 'DNS activation is pending.' %></p>
+      <% } %>
       <% if (domain.dns_action === 'remove') { %><p>DNS removal is pending.</p><% } %>
-      <% if (domain.check_error) { %><p><%= domain.check_error %></p><% } %>
+      <% if (domain.check_error && !waitingForCertificate) { %><p><%= domain.check_error %></p><% } %>
       <% if (project.state === 'domain_chosen' && !projectsPaused) { %>
         <form method="post" action="<%= projectPath %>/verify">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">

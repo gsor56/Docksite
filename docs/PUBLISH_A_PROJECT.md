@@ -33,7 +33,15 @@ Follow these steps when the workspace offers GitHub Pages for your Docksite subd
 1. Publish the repository on Pages and submit its default HTTPS URL, such as `https://YOUR-ACCOUNT.github.io/YOUR-REPO/`, with the trailing slash.
 2. Choose the Docksite subdomain in the CMS. Publish the provided line at `.well-known/docksite.txt` in the site's source and select **Verify Pages site**. For a plain static site served from a branch, include an empty `.nojekyll` file so GitHub serves the ownership file.
 3. In that repository, open **Settings → Pages → Custom domain** and save the exact hostname shown in the CMS. Return to the CMS and select **Create DNS record**. Docksite checks the Pages binding and creates a DNS-only CNAME from that hostname to `YOUR-ACCOUNT.github.io`.
-4. Wait for DNS and for GitHub to issue the certificate. Select **Enforce HTTPS** in Pages once available. Docksite checks the site and ownership file over HTTPS on the issued hostname before it publishes. Use **Check HTTPS and publish** to retry from the workspace. [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+4. Allow up to 24 hours after the Pages DNS check passes for GitHub to issue the certificate. The workspace shows **Waiting for certificate** when the CNAME is tracked and the host fails certificate validation. Select **Enforce HTTPS** in Pages once available. Docksite checks the site and ownership file over HTTPS on the issued hostname before it publishes. **Check HTTPS and publish** requests an immediate check. [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+
+### If the certificate is delayed
+
+- In **Settings → Pages**, check the DNS result and any certificate error for the exact hostname. Compare the public DNS answer with the DNS-only CNAME shown in the workspace.
+- Check the exact CNAME name for conflicting A, AAAA, CNAME or TXT records. Keep verification TXT records at the names assigned by the provider, such as `_docksite.<your-hostname>` for a custom Docksite listing. Ask the zone operator to review any conflict.
+- Check the applicable CAA policy at the hostname, its parent labels and the CNAME target. If CAA restricts regular certificates, it must authorize `letsencrypt.org` for GitHub Pages. [GitHub Pages certificate troubleshooting](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https#troubleshooting-certificate-provisioning-certificate-not-yet-created-error)
+
+In the Stage 1 trial, the default GitHub Pages HTTPS address loaded the test tool and the Docksite subdomain passed DNS validation. The certificate for the Docksite hostname was still pending at cleanup. The managed-hostname HTTPS test for a second provider is pending.
 
 ## 3. Verify and publish
 

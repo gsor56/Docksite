@@ -6,7 +6,7 @@ import { formLimit } from '@docksite/auth/rate-limit';
 import { HttpError } from '@docksite/utils/http';
 import { idSchema, parse } from '@docksite/utils/validation';
 import { projectInput } from '@docksite/utils/project-input';
-import { validateRepository } from '@docksite/utils/project-network';
+import { githubPagesCertificateError, validateRepository } from '@docksite/utils/project-network';
 import {
   archiveOwnedProject,
   reconcileProjectDns,
@@ -62,10 +62,16 @@ router.post('/projects/:id/review', requireRoles('owner'), writeLimit, async (re
 
 router.get('/projects/:id', (req, res) => {
   const project = ownedProject(projectId(req), req.user);
+  const domain = domainFor(project.id);
   res.render('projects/show', {
     title: project.name,
     project,
-    domain: domainFor(project.id),
+    domain,
+    waitingForCertificate:
+      domain?.dns_mode === 'github-pages' &&
+      domain.dns_action === 'publish' &&
+      Boolean(domain.dns_record_id) &&
+      domain.check_error === githubPagesCertificateError,
     tokens: tokenHistory(project.id),
     listing: listingFor(project.id),
     suffix: config.PROJECT_DOMAIN_SUFFIX,
@@ -92,7 +98,8 @@ router.post('/projects/:id/verify', writeLimit, async (req, res) => {
   if (project.state === 'live') req.session.flash = 'Project published.';
   else if (domain?.dns_mode === 'github-pages' && !domain.dns_action)
     req.session.flash = 'Pages site verified. Add your custom hostname in GitHub Pages.';
-  else req.session.flash = 'DNS and HTTPS activation are pending.';
+  else if (domain?.check_error !== githubPagesCertificateError)
+    req.session.flash = 'DNS and HTTPS activation are pending.';
   res.redirect(route(res, id));
 });
 router.post('/projects/:id/edit', writeLimit, async (req, res) => {
