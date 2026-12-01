@@ -97,15 +97,21 @@ nav-links.ejs has scope-aware navigation and a staff Manage disclosure. Do not p
 
 library-footer.ejs groups Product, Platform, Legal and Open source beside the brand and directory description. Its links use 16px text and #444. It links to the configured source and ends with the serif wordmark. The footer has four columns and uses two below 768px. CMS keeps its sans override and its existing resources.
 
+## Logo
+
+The mark ("Arrival") is a black base bar, a black square docked on it and a blue square arriving above-right with a two-dash blue trail. It uses a 64-unit viewBox on a 4-unit grid, so it renders on whole pixels at 16, 32 and 64px: ink `M4 48H60V60H4ZM4 20H28V44H4Z`, blue `M36 4H60V28H36ZM44 32H52V36H44ZM44 40H52V44H44Z`. Colors are #111111 and #2563EB only, flat, with no gradients or shadows. The lockup (viewBox 291×64) places the Poppins wordmark to the right.
+
+Files in packages/ui/assets: `docksite-icon.svg` and `docksite-lockup.svg` (color), `-black` (all #111111), `-white` (white ink with the blue tool, used by the CMS), `docksite-favicon-16.png`, `-32.png`, `docksite-apple-touch-icon.png` (180px on white), `docksite-favicon-512.png` (on white) and `docksite-share.png` (1200×630 social image with the headline). They are served at `/assets/brand/`. The PNGs are rendered from the SVGs with Playwright; keep their shapes identical. `partials/dock-mark.ejs` is the inline mark used in empty states, coming-soon pages and auth cards (`.dock-base` ink, `.dock-arrival` accent), and screenshot browser bars show a 16px mark beside the address. The previous logo is archived in packages/ui/brand-archive/2026-12-01-original with rollback steps.
+
 ## Decorative typography and motion
 
 page-header.ejs accepts a heading, optional eyebrow, subline and icon (a tool icon tile), and either a ghost word or the compact Subdomain Stack. These backgrounds are clipped, pointer-events none and aria-hidden. On public inner pages the compact stack is masked to the outer edges so it never sits behind the headline.
 
 packages/ui/views/partials/subdomain-stack.ejs renders decorative address rows. The homepage uses three centered rows (notes, link, pdf) behind the hero screenshot at 4.5% ink opacity with `link.docksite` tinted blue at 7%. The stack ends where the screenshot begins overlapping the next band and fades out downward.
 
-Screenshots use `apps/platform/views/partials/screenshot-frame.ejs`: a 16px-corner browser frame (12px on mobile) with a 40px toolbar, monospace address, `--shot-shadow`, width/height attributes, lazy loading unless `eager`, and the caption "Demo data shown." A homepage script hides a frame whose image fails to load.
+Screenshots use `apps/platform/views/partials/screenshot-frame.ejs`: a 16px-corner browser frame (12px on mobile) with a 40px toolbar, the mark and a monospace address, `--shot-shadow`, width/height attributes, lazy loading unless `eager`, and the caption "Demo data shown." A homepage script hides a frame whose image fails to load.
 
-Illustrations are flat inline SVG in #2563eb, #111 and the tints, built from the logo's squares, stems and base bar: `illustration-address.ejs` (the link.docksite address bar and docking boxes), `illustration-repo.ejs` (repository with the MIT tag) and `illustration-dock-scene.ejs` (three square characters on a base, decorative). Do not add stock or generated images. The page allows at most two hand-drawn SVG details; the homepage uses the headline underline and the arrow pointing at the screenshot (hidden below 900px).
+Illustrations are flat inline SVG in #2563eb, #111 and the tints, built from the logo's squares, dotted trail and base bar: `illustration-address.ejs` (the link.docksite address bar and a blue box arriving into an empty slot), `illustration-repo.ejs` (repository with the MIT tag) and `illustration-dock-scene.ejs` (square characters resting on a base while a blue one arrives, decorative). Tools sit directly on the base; do not reintroduce stems. Do not add stock or generated images. The page allows at most two hand-drawn SVG details; the homepage uses the headline underline and the arrow pointing at the screenshot (hidden below 900px).
 
 Sections with data-reveal fade up 16px over 400ms after IntersectionObserver enhancement. They are visible without JavaScript. Reduced motion disables animation/reveals/parallax/cycling, hover lifts and arrow nudges, and keeps a static active row.
 

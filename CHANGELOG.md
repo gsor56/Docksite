@@ -4,6 +4,7 @@ This records local implementation work, not public product releases. Public rele
 
 ## 2026-12-01
 
+- Replaced the logo with the "Arrival" mark: a black tool on a black base and a blue tool arriving beside it with a short trail. It is drawn on a 4-unit grid so it stays sharp at 16 and 32px. The lockup keeps the Poppins wordmark. Added 16 and 32px PNG favicons, a 180px apple-touch icon, a regenerated 512px PNG and a 1200×630 share image (`og:image`, `summary_large_image`). The dock mark, homepage illustrations, screenshot browser bars and screenshots use the new shapes. The original files are archived in `packages/ui/brand-archive/2026-12-01-original/` with rollback steps.
 - Redesigned the public pages on the `frontend-redesign` branch. The homepage has a centered hero with one large directory screenshot, alternating full-width tinted feature bands, a flat inline-SVG dock scene and a single closing call to action.
 - Tools, Categories and tool details use centered headers, larger cards with icon tiles and pill filters. Login and Register use a centered card on a blue band. Error pages are centered. The CMS keeps its dense layout and picks up pill buttons.
 - Removed the homepage directory grid, the "Add your tool" slots, the split auth panel and the header search icon. The navigation adds Docs, a black Login pill and a blue Submit pill.

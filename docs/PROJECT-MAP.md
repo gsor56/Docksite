@@ -10,7 +10,7 @@ Paths below are relative to toolbox. Read [ARCHITECTURE](ARCHITECTURE.md) for re
 | Subdomain Stack               | packages/ui/views/partials/subdomain-stack.ejs, packages/ui/public/design.css, layout.js                         |
 | Header/footer/nav             | packages/ui/views/partials/header.ejs, footer.ejs, nav-links.ejs                                                 |
 | Current styles/fonts          | packages/ui/public/design.css, global.css, fonts/                                                                |
-| Logo selection/assets         | packages/ui/index.js, packages/ui/assets/                                                                        |
+| Logo selection/assets         | packages/ui/index.js, packages/ui/assets/, partials/dock-mark.ejs; archive in packages/ui/brand-archive/         |
 | Legal/product/support copy    | apps/platform/content/catalog.js informationPages                                                                |
 | Help articles                 | catalog.js helpArticles                                                                                          |
 | Public docs                   | catalog.js docArticles                                                                                           |
