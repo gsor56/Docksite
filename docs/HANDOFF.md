@@ -12,6 +12,7 @@ The review recipient is configured privately. SMTP remains unset, so owner revie
 
 ## Recent changes
 
+- The `frontend-redesign` branch (worktree `../docksite-frontend`) restyles the public pages: a centered homepage hero with one large directory screenshot overlapping a run of full-width tinted feature bands, inline-SVG illustrations, centered inner-page headers, larger tool cards, pill filters and a centered auth card. The homepage directory grid and its **Add your tool** slots were removed; the full directory stays at `/tools`. The CMS keeps its layout and gains pill buttons. Only views, partials, CSS, screenshot assets and the screenshot script changed. [Design system](DESIGN-SYSTEM.md)
 - Migrations 007–009 add managed projects, account controls and signed admin request replay protection. They are additive and run behind flags. New migrations back up existing databases before applying changes.
 - Managed projects reuse CMS role and ownership checks, directory cards and the report inbox. DNS reconciliation withdraws managed CNAMEs on suspension and archival. Local demos use isolated data and mock DNS.
 - The local operator panel and CLI use the signed admin API. The publishing guide covers the full developer workflow and is linked from the submission and CMS screens. [Publishing guide](PUBLISH_A_PROJECT.md) · [Lifecycle](PROJECT_LIFECYCLE.md) · [Admin](ADMIN.md)
@@ -19,7 +20,7 @@ The review recipient is configured privately. SMTP remains unset, so owner revie
 - HTTPS demos now start with a separate SQLite/uploads directory, mock DNS and noindex. Session cookies are host-only, and CLI operator enrollment uses a private QR image. [Operator launch steps](LAUNCH_CHECKLIST.md)
 - Migration 006 adds durable CMS grants and approved destinations, including a backfill for existing approvals.
 - Public signup leads to private owner review, followed by contributor publication. New destinations require another review.
-- The homepage uses a viewport-height hero with a GET search and demo screenshots of the directory, CMS and shortener. The three-column directory puts the published shortener first and shows one illustrated state for an empty catalog.
+- The homepage uses a centered hero with a GET search pill and one large directory screenshot, followed by feature bands with real screenshots of the filtered directory and CMS. The real published-tool count appears only when it is above zero.
 - Run `npm run screenshots` after installing Playwright Chromium to refresh the checked-in WebP assets. The capture script uses a disposable database and upload folder and cleans them up.
 - The public sitemap and llms.txt follow published content. robots.txt allows all user agents and humans.txt provides project credits.
 - Tool subdomains use the configured base domain and require real hosting, DNS and certificates.
@@ -35,6 +36,7 @@ The review recipient is configured privately. SMTP remains unset, so owner revie
 
 ## Checks actually run
 
+- For the `frontend-redesign` branch on Node 24.15.0: all 42 tests, lint and formatting passed with no test changes. Playwright checked the homepage, Tools, Categories, Docs, Login, Register and a 404 at 1920, 1366, 768 and 390px against a copy of the development database: no horizontal scroll, no element outside the viewport and no page text under 14px. A disposable seeded database checked populated Tools, Categories, tool detail and the homepage count at 1366 and 390px. The CMS login was checked on its black theme. Screen-reader and formal contrast audits were not run.
 - All 42 tests, lint and formatting passed for the GitHub Pages candidate. Mocked Cloudflare tests covered the apex CNAME, reserved names, deeper hostnames, ownership checks, the record cap and the Pages HTTPS publication gate. A signed loopback CLI run with disposable data printed both request lists after TOTP authentication.
 - The launch verification passed all 36 tests on Node 24.15.0. Playwright exercised feature-off pages and the HTTPS demo with disposable SQLite and mock DNS. It checked the submission limits, publishing guide, operator panel and CLI commands, project permissions, and account lifecycle. A connection check confirmed that the local panel rejects connections via the machine’s LAN addresses.
 - A consistent SQLite and project backup was verified before testing. The redacted repository and Git scan found documentation placeholders and formatting matches. The app `.env` is ignored.

@@ -4,7 +4,9 @@ Paths below are relative to toolbox. Read [ARCHITECTURE](ARCHITECTURE.md) for re
 
 | Change                        | Main files                                                                                                       |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Homepage content/layout       | apps/platform/controllers/pages.js, views/home.ejs                                                               |
+| Homepage content/layout       | apps/platform/controllers/pages.js, views/home.ejs, views/partials/hero-screenshots.ejs, screenshot-frame.ejs    |
+| Homepage illustrations        | apps/platform/views/partials/illustration-address.ejs, illustration-repo.ejs, illustration-dock-scene.ejs        |
+| App screenshots               | scripts/screenshots.mjs → apps/platform/public/img/shots/                                                        |
 | Subdomain Stack               | packages/ui/views/partials/subdomain-stack.ejs, packages/ui/public/design.css, layout.js                         |
 | Header/footer/nav             | packages/ui/views/partials/header.ejs, footer.ejs, nav-links.ejs                                                 |
 | Current styles/fonts          | packages/ui/public/design.css, global.css, fonts/                                                                |

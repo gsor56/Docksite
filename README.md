@@ -14,11 +14,10 @@ Docksite connects independently identifiable tools through a dynamic directory, 
 
 ## Public library layout
 
-- The homepage uses a 1280px container, a viewport-height desktop hero, a three-column directory, a project submission band and the shared footer. It uses Instrument Serif, Poppins, the ink and blue palette, and a three-row Subdomain Stack behind the left column. Shared partials are in `packages/ui/views/partials` and tokens are in `packages/ui/public/design.css`.
-- The homepage search submits to `/tools?search=…` with a standard GET form. Beside it, `hero-screenshots.ejs` displays captures of the directory, CMS tools and shortener dashboard with demo data. The layout stacks and shows two screens at smaller widths.
-- The homepage directory puts the published shortener first in **All tools**. Category filters read the published catalog API. A populated grid uses clearly marked **Add your tool** cards in unused slots. The empty catalog shows one illustrated state. Search is available at `/tools` and from the navigation.
-- Tools, Categories, tool details, project submission, Login and Register reuse the lighter Subdomain Stack header and public footer. Visitors can register and submit from the library. Signed-in CMS users can find the technical guides under **Developer resources**.
-- Keep future layout work in EJS views and partials, the shared CSS, and small vanilla JavaScript enhancements in the views. The existing Express routes and SQLite data drive the pages.
+- The homepage centers a serif headline, one line of copy, a blue **Browse tools** pill, a **Submit a project** link and a slim GET search pill that submits to `/tools?search=…`. One large directory screenshot sits below in a browser frame, over the faint Subdomain Stack, and overlaps the next band.
+- Four full-width feature bands follow in white, blue, mint and gray: **Find a tool** (filtered directory screenshot and the real published-tool count, shown only when it is above zero), **Each tool gets its own address** (inline-SVG address bar), **Submit your own** (CMS screenshot) and **Open source** (inline-SVG repository and the MIT line). A sand band holds a flat dock illustration, and a white band closes with one button. The full directory and its filters are at `/tools`.
+- Tools, Categories, tool details and error pages use centered headers. Login and Register put a centered card on a blue band with the Docksite mark above it. Visitors can register and submit from the library. Signed-in CMS users can find the technical guides under **Developer resources**.
+- Shared partials are in `packages/ui/views/partials`, homepage partials are in `apps/platform/views/partials` and tokens are in `packages/ui/public/design.css`. Keep future layout work in EJS views and partials, the shared CSS, and small vanilla JavaScript enhancements in the views. The existing Express routes and SQLite data drive the pages.
 
 ## Requirements
 
@@ -200,9 +199,9 @@ npm exec -- playwright install chromium
 npm run screenshots
 ```
 
-The script migrates a disposable SQLite database and starts the three app instances on loopback. It uses available ports when 3000, 3001 or 3002 are occupied. Demo credentials are generated in memory. The database and uploads are created under ignored `storage/screenshot-tmp/` and removed after capture.
+The script migrates a disposable SQLite database and starts the three app instances on loopback. Set `SCREENSHOT_PORT` to choose the first of three ports (default 3000). It uses available ports when those are occupied. Demo credentials are generated in memory. The database and uploads are created under ignored `storage/screenshot-tmp/` and removed after capture.
 
-The public directory, CMS overview, CMS tools and shortener dashboard are saved as 1x and 2x WebP images in `apps/platform/public/img/shots/`. Their public asset URLs are under `/assets/img/shots/`. The capture viewport is 1440×900. The directory and shortener captures extend below the fold to fit the complete cards and table. The captured records and links are demo data.
+The public directory, the directory filtered to Developer tools, CMS overview, CMS tools and shortener dashboard are saved as 1x and 2x WebP images in `apps/platform/public/img/shots/`. Their public asset URLs are under `/assets/img/shots/`. The capture viewport is 1440×900. The directory and shortener captures extend below the fold to fit the complete cards and table. The captured records and links are demo data.
 
 ## Repository and docs
 

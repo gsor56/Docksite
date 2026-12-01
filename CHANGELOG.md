@@ -2,6 +2,13 @@
 
 This records local implementation work, not public product releases. Public release notes are CMS-managed database records visible at /changelog only after publication. No historical releases are fabricated.
 
+## 2026-12-01
+
+- Redesigned the public pages on the `frontend-redesign` branch. The homepage has a centered hero with one large directory screenshot, alternating full-width tinted feature bands, a flat inline-SVG dock scene and a single closing call to action.
+- Tools, Categories and tool details use centered headers, larger cards with icon tiles and pill filters. Login and Register use a centered card on a blue band. Error pages are centered. The CMS keeps its dense layout and picks up pill buttons.
+- Removed the homepage directory grid, the "Add your tool" slots, the split auth panel and the header search icon. The navigation adds Docs, a black Login pill and a blue Submit pill.
+- The screenshot script also captures a filtered directory and accepts `SCREENSHOT_PORT` to choose its port base.
+
 ## 2026-11-29
 
 - Added a GitHub Pages certificate status to the CMS and documented the 24-hour wait, conflicting records and CAA checks.
