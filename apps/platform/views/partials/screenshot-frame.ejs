@@ -3,7 +3,7 @@
   <div class="browser-frame">
     <div class="browser-bar" aria-hidden="true">
       <span class="browser-dots"><span></span><span></span><span></span></span>
-      <span class="browser-address"><%= address %></span>
+      <span class="browser-address"><svg class="browser-favicon" viewBox="0 0 64 64" focusable="false"><path fill="#111" d="M4 48H60V60H4ZM4 20H28V44H4Z"/><path fill="#2563eb" d="M36 4H60V28H36ZM44 32H52V36H44ZM44 40H52V44H44Z"/></svg><span class="browser-url"><%= address %></span></span>
     </div>
     <img src="<%= shotPath %>.webp" srcset="<%= shotPath %>.webp 1x, <%= shotPath %>@2x.webp 2x" width="1440" height="<%= height %>" alt="<%= alt %>" loading="<%= typeof eager !== 'undefined' && eager ? 'eager' : 'lazy' %>" decoding="async"<% if (typeof eager !== 'undefined' && eager) { %> fetchpriority="high"<% } %>>
   </div>

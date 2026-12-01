@@ -585,8 +585,7 @@
 .site-docksite .dock-base {
   fill: var(--text);
 }
-.site-docksite .dock-pillars,
-.site-docksite .dock-squares {
+.site-docksite .dock-arrival {
   fill: var(--accent);
 }
 .site-docksite .empty-state-copy {
@@ -1859,6 +1858,9 @@
   background: var(--frame-dot);
 }
 .site-platform .browser-address {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   justify-self: center;
   max-width: 100%;
   overflow: hidden;
@@ -1867,6 +1869,10 @@
   background: var(--paper);
   color: var(--muted);
   font: 14px/1.5 var(--mono);
+}
+.site-platform .browser-url {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1874,6 +1880,11 @@
   display: block;
   width: 100%;
   height: auto;
+}
+.site-platform .browser-favicon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 .site-platform .shot figcaption {
   margin-top: 16px;
@@ -2565,7 +2576,12 @@
     height: 6px;
   }
   .site-platform .browser-address {
+    gap: 6px;
     font-size: 12px;
+  }
+  .site-platform .browser-favicon {
+    width: 12px;
+    height: 12px;
   }
   .site-platform .page-header {
     padding: 64px 0 48px;

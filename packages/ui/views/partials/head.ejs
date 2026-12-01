@@ -18,17 +18,25 @@
   <meta property="og:description" content="<%= description %>">
   <meta property="og:url" content="<%= canonical %>">
   <meta property="og:site_name" content="<%= platformName %>">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="<%= platformUrl('/assets/brand/docksite-share.png') %>">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="<%= platformName %>: Small tools, each with its own address.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= title %>">
   <meta name="twitter:description" content="<%= description %>">
+  <meta name="twitter:image" content="<%= platformUrl('/assets/brand/docksite-share.png') %>">
   <% } %>
+  <link rel="icon" href="<%= basePath %>/assets/brand/docksite-favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="<%= basePath %>/assets/brand/docksite-favicon-16.png" sizes="16x16" type="image/png">
   <link rel="icon" href="<%= basePath %>/assets/brand/<%= scope === 'cms' ? 'docksite-icon-white.svg' : 'docksite-icon.svg' %>" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="<%= basePath %>/assets/brand/docksite-apple-touch-icon.png" sizes="180x180">
   <link rel="stylesheet" href="<%= basePath %>/assets/global.css">
   <% if (scope !== 'cms') { %>
   <link rel="preload" href="<%= basePath %>/assets/fonts/instrument-serif-normal-400.woff2" as="font" type="font/woff2" crossorigin>
   <% } %>
   <link rel="preload" href="<%= basePath %>/assets/fonts/poppins-normal-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="<%= basePath %>/assets/design.css?v=20261130-1">
+  <link rel="stylesheet" href="<%= basePath %>/assets/design.css?v=20261201-1">
   <script src="<%= basePath %>/assets/layout.js?v=20261125" defer></script>
   <script src="<%= basePath %>/assets/forms.js" defer>
 </script>
