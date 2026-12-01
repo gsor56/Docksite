@@ -1,33 +1,87 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
-<section class="hero product-hero">
-  <div class="product-hero-grid">
-    <div class="hero-copy">
-      <div class="hero-background" aria-hidden="true"><%- include('partials/subdomain-stack', { compact: false }) %></div>
-      <h1>Small tools, each with its own address.</h1>
-      <p class="hero-subline">Find independent web tools in an open-source directory.</p>
-      <form class="hero-search" method="get" action="/tools" role="search" aria-label="Tool directory">
-        <label class="sr-only" for="hero-search">Search tools</label>
-        <%- include('partials/icons', { icon: 'search' }) %>
-        <input id="hero-search" type="search" name="search" maxlength="200" placeholder="Search tools...">
-        <button type="submit" aria-label="Search tools"><%- include('partials/arrow') %></button>
-      </form>
-      <div class="hero-links">
-        <a class="hero-submit" href="/build">Submit a project</a>
-        <% if (repositoryUrl) { %>
-          <a class="hero-source" href="<%= repositoryUrl %>"><%= /^https?:\/\/(?:www\.)?github\.com\//i.test(repositoryUrl) ? 'MIT licensed, source on GitHub' : 'MIT-licensed source code' %></a>
-        <% } %>
-      </div>
+<% const address = 'link.' + platformName.toLowerCase(); const onGitHub = repositoryUrl && /^https?:\/\/(?:www\.)?github\.com\//i.test(repositoryUrl); %>
+<section class="hero home-hero band band-white">
+  <div class="home-hero-copy">
+    <h1>Small tools, each with its <span class="hand-underline">own address.<svg viewBox="0 0 300 24" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 16c62-9 150-13 292-6"/><path d="M38 21c70-6 140-7 214-3"/></svg></span></h1>
+    <p class="hero-subline">Find independent web tools in an open-source directory.</p>
+    <a class="btn btn-large" href="/tools">Browse tools</a>
+    <a class="hero-submit" href="/build">Submit a project</a>
+    <form class="hero-search" method="get" action="/tools" role="search" aria-label="Tool directory">
+      <label class="sr-only" for="hero-search">Search tools</label>
+      <%- include('partials/icons', { icon: 'search' }) %>
+      <input id="hero-search" type="search" name="search" maxlength="200" placeholder="Search tools...">
+      <button type="submit" aria-label="Search tools"><%- include('partials/arrow') %></button>
+    </form>
+  </div>
+  <%- include('partials/hero-screenshots') %>
+</section>
+<section class="band band-blue band-after-hero" aria-labelledby="find-heading">
+  <div class="feature" data-reveal>
+    <div class="feature-media"><%- include('partials/screenshot-frame', { file: 'directory-filtered', address: platformName.toLowerCase() + '/tools', height: 900, alt: 'The tool directory filtered to the Developer tools category, showing one demo listing' }) %></div>
+    <div class="feature-copy">
+      <h2 id="find-heading">Find a tool</h2>
+      <p>Filter by category or search by name. Each listing links straight to the tool.</p>
+      <p class="tool-total"><% if (total > 0) { %><%= total %> <%= total === 1 ? 'tool' : 'tools' %> listed<% } else { %>No tools published yet.<% } %></p>
+      <a class="feature-link" href="/tools">Browse the directory <%- include('partials/arrow') %></a>
     </div>
-    <%- include('partials/hero-screenshots') %>
   </div>
 </section>
-<%- include('partials/popular-tools') %>
-<section class="product-builder" aria-labelledby="for-builders" data-reveal>
-  <div>
-    <h2 id="for-builders">List a tool you built</h2>
-    <p>Send a working URL for review. If approved, you can publish and edit its page in the CMS.</p>
+<section class="band band-white" aria-labelledby="address-heading">
+  <div class="feature feature-reverse" data-reveal>
+    <div class="feature-media feature-illustration"><%- include('partials/illustration-address') %></div>
+    <div class="feature-copy">
+      <h2 id="address-heading">Each tool gets its own address</h2>
+      <p>A listing gets a page here and a short name like <code><%= address %></code> that points to where the tool runs.</p>
+    </div>
   </div>
-  <a class="btn btn-small" href="/build">Submit a project</a>
 </section>
+<section class="band band-mint" aria-labelledby="submit-heading">
+  <div class="feature" data-reveal>
+    <div class="feature-media"><%- include('partials/screenshot-frame', { file: 'cms-overview', address: 'cms.' + platformName.toLowerCase(), height: 900, alt: 'The developer CMS overview with counts of demo tools, categories and media' }) %></div>
+    <div class="feature-copy">
+      <h2 id="submit-heading">Submit your own</h2>
+      <p>Send a working URL for review. Your tool could be here after review, with a page you edit from the CMS.</p>
+      <a class="feature-link" href="/build">Submit a project <%- include('partials/arrow') %></a>
+    </div>
+  </div>
+</section>
+<section class="band band-gray" aria-labelledby="source-heading">
+  <div class="feature feature-reverse" data-reveal>
+    <div class="feature-media feature-illustration"><%- include('partials/illustration-repo') %></div>
+    <div class="feature-copy">
+      <h2 id="source-heading">Open source</h2>
+      <p>Read the code or run your own copy.</p>
+      <% if (repositoryUrl) { %>
+        <a class="feature-link" href="<%= repositoryUrl %>"><%= onGitHub ? 'MIT licensed, source on GitHub' : 'MIT-licensed source code' %> <%- include('partials/arrow') %></a>
+      <% } else { %>
+        <p class="fine-print">MIT licensed.</p>
+      <% } %>
+    </div>
+  </div>
+</section>
+<div class="band band-sand band-scene">
+  <div class="scene" data-reveal>
+    <%- include('partials/illustration-dock-scene') %>
+    <p>Each square is a tool. The base holds them together.</p>
+  </div>
+</div>
+<section class="band band-white band-final" aria-labelledby="final-heading">
+  <div class="final" data-reveal>
+    <h2 id="final-heading">Have a small tool to share?</h2>
+    <a class="btn btn-large" href="/build">Submit a project</a>
+  </div>
+</section>
+<script nonce="<%= nonce %>">
+  (() => {
+    for (const figure of document.querySelectorAll('.shot')) {
+      const image = figure.querySelector('img');
+      const hide = () => {
+        figure.hidden = true;
+      };
+      image.addEventListener('error', hide, { once: true });
+      if (image.complete && !image.naturalWidth) hide();
+    }
+  })();
+</script>
 <%- include('partials/footer') %>

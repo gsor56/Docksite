@@ -1,9 +1,10 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
-<%- include('partials/page-header', { eyebrow: scope === 'platform' ? '' : 'Account', heading: 'Create account', ghost: 'register', catalogHeader: true }) %>
-<section class="auth-layout page-section" data-reveal>
-  <%- include('partials/auth-panel') %>
-  <div class="auth-form-column">
+<section class="auth-band">
+  <div class="auth-card" data-reveal>
+    <%- include('partials/dock-mark') %>
+    <% if (scope !== 'platform') { %><p class="eyebrow">Account</p><% } %>
+    <h1>Create account</h1>
     <% if (!ownerReady) { %>
       <%- include('partials/empty-state', { heading: 'Registration opens after the owner completes setup.', message: '', actionHref: platformUrl('/'), actionLabel: 'Back to Docksite' }) %>
     <% } else { %>
@@ -16,6 +17,7 @@
         <% if (scope === 'platform') { %><p class="muted">Approved developers can publish from the CMS.</p><% } %>
         <button class="btn">Create account</button>
       </form>
+      <p class="auth-note">Have an account? <a href="<%= basePath %>/login">Login</a></p>
     <% } %>
   </div>
 </section>

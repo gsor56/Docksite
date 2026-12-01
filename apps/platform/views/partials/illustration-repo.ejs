@@ -1,0 +1,14 @@
+<svg class="illustration" width="560" height="420" viewBox="0 0 560 420" role="img" aria-labelledby="repo-illustration-title" focusable="false">
+  <title id="repo-illustration-title">A source repository with apps, packages, docs, a README and an MIT license file</title>
+  <rect x="48" y="40" width="464" height="340" rx="16" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <path d="M48 96h464" stroke="#111" stroke-width="1.5"/>
+  <rect x="76" y="60" width="16" height="16" rx="3" fill="#111"/>
+  <text class="illustration-mono" x="104" y="74" font-size="18" fill="#111"><%= platformName %></text>
+  <rect x="404" y="56" width="84" height="24" rx="12" fill="#eaf1ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text class="illustration-mono" x="446" y="73" font-size="14" fill="#1d4ed8" text-anchor="middle">MIT</text>
+  <% for (const [index, [name, folder]] of [['apps/', true], ['packages/', true], ['docs/', true], ['README.md', false], ['LICENSE', false]].entries()) { const y = 116 + index * 52; %>
+    <% if (index) { %><path d="M76 <%= y - 4 %>h408" stroke="#e5e5e5" stroke-width="1.5"/><% } %>
+    <rect x="80" y="<%= y + 10 %>" width="20" height="20" rx="<%= folder ? 3 : 2 %>" fill="<%= folder ? '#2563eb' : '#fff' %>" stroke="<%= folder ? '#2563eb' : '#111' %>" stroke-width="1.5"/>
+    <text class="illustration-mono" x="116" y="<%= y + 26 %>" font-size="18" fill="#111"><%= name %></text>
+  <% } %>
+</svg>

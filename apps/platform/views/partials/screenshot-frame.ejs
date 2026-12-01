@@ -1,0 +1,11 @@
+<% const shotPath = '/assets/img/shots/' + file; %>
+<figure class="shot<%= typeof modifier !== 'undefined' && modifier ? ' ' + modifier : '' %>">
+  <div class="browser-frame">
+    <div class="browser-bar" aria-hidden="true">
+      <span class="browser-dots"><span></span><span></span><span></span></span>
+      <span class="browser-address"><%= address %></span>
+    </div>
+    <img src="<%= shotPath %>.webp" srcset="<%= shotPath %>.webp 1x, <%= shotPath %>@2x.webp 2x" width="1440" height="<%= height %>" alt="<%= alt %>" loading="<%= typeof eager !== 'undefined' && eager ? 'eager' : 'lazy' %>" decoding="async"<% if (typeof eager !== 'undefined' && eager) { %> fetchpriority="high"<% } %>>
+  </div>
+  <figcaption>Demo data shown.</figcaption>
+</figure>

@@ -1,9 +1,10 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
-<%- include('partials/page-header', { eyebrow: scope === 'cms' ? 'CMS' : '', heading: scope === 'cms' && !ownerReady ? 'Set up CMS' : 'Login', ghost: 'login', catalogHeader: true }) %>
-<section class="auth-layout page-section" data-reveal>
-  <%- include('partials/auth-panel') %>
-  <div class="auth-form-column">
+<section class="auth-band">
+  <div class="auth-card" data-reveal>
+    <%- include('partials/dock-mark') %>
+    <% if (scope === 'cms') { %><p class="eyebrow">CMS</p><% } %>
+    <h1><%= scope === 'cms' && !ownerReady ? 'Set up CMS' : 'Login' %></h1>
     <% if (scope === 'cms' && !ownerReady) { %>
     <section class="card stack">
       <h2>Create your owner account</h2>
@@ -19,7 +20,7 @@
     </form>
     <% } %>
     <% if (scope === 'cms' && ownerReady) { %><p class="auth-note">Use your Docksite account after your project is approved. <a href="<%= platformUrl('/dashboard') %>">Check project status</a></p><% } %>
-    <% if (scope !== 'cms') { %><p class="auth-note"><a href="<%= basePath %>/register">Create an account</a></p><% } %>
+    <% if (scope !== 'cms') { %><p class="auth-note">New here? <a href="<%= basePath %>/register">Create an account</a></p><% } %>
   </div>
 </section>
 <%- include('partials/footer') %>
