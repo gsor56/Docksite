@@ -10,6 +10,7 @@ import bcrypt from 'bcrypt';
 
 const width = 1440;
 const height = 900;
+const portBase = Number(process.env.SCREENSHOT_PORT) || 3000;
 const email = 'demo-owner@example.com';
 const password = randomBytes(24).toString('base64url');
 const secrets = {
@@ -229,9 +230,9 @@ async function run() {
       BASE_DOMAIN: 'localhost',
       URL_SCHEME: 'http',
       URL_MODE: 'path',
-      PORT: '3000',
-      CMS_PORT: '3001',
-      LINK_PORT: '3002',
+      PORT: String(portBase),
+      CMS_PORT: String(portBase + 1),
+      LINK_PORT: String(portBase + 2),
       SERVER_PORT: '',
       DATABASE_PATH: databasePath,
       UPLOAD_DIR: uploadPath,
@@ -301,6 +302,10 @@ async function run() {
     assert.equal(await publicPage.locator('#tool-results .tool-card').count(), 4);
     images.set('directory', await capture(publicPage, 1000));
 
+    await visit(publicPage, platform + '/tools?category=developer-tools');
+    assert.equal(await publicPage.locator('#tool-results .tool-card').count(), 1);
+    images.set('directory-filtered', await capture(publicPage));
+
     await visit(cmsPage, cms + '/dashboard');
     assert.equal((await cmsPage.locator('a[href="/tools"] .record-count').innerText()).trim(), '4');
     images.set('cms-overview', await capture(cmsPage));
@@ -354,7 +359,7 @@ async function run() {
 
 try {
   await run();
-  console.log('Saved four screenshots in apps/platform/public/img/shots (1x and 2x).');
+  console.log('Saved five screenshots in apps/platform/public/img/shots (1x and 2x).');
 } catch (error) {
   let message = String(error.stack || error);
   for (const value of [password, ...Object.values(secrets)])
