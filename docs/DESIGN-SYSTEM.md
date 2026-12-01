@@ -73,6 +73,8 @@ The library footer keeps the four-column layout, two columns below 768px, and en
 
 .reading-width is max 760px. .information-layout is max 960px. Information paragraphs use 1.8 line-height and pre-line whitespace. .prose-section separates topics by 56px, 40px on mobile. Do not place dense policy prose in three-column cards.
 
+On public pages, information, policy, help and docs articles use one centered 760px column. Sections are divided by a 1px border with 48px spacing, and section links are white pills with a light border. Ghost words are hidden on public headers. The Help and Docs indexes use `.resource-grid`: white cards with a light border, 20px corners, Poppins 600 24px titles and a blue **Read guide** link, in three columns (two below 900px, one below 600px).
+
 ## Buttons and links
 
 Public and CMS .btn controls use pill corners. Public buttons are 56px tall with 18px Poppins and white text on blue. `.btn-dark` is the black pill used for the navigation Login link. `.btn-large` adds wider padding for the single primary action of a band. .btn-secondary is outlined and transparent and fills on hover. CMS buttons keep their compact 48px size.
