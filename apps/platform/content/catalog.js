@@ -42,7 +42,7 @@ export function informationPages() {
         section(
           'What exists today',
           [
-            'The project runs locally as three Express apps: the platform, a separate content management app and a URL shortener. Published entries, categories and release notes come from the shared database. There is no invented catalog.',
+            'Docksite is made of three Express apps: the public platform, a separate content management app and a URL shortener. In production they run together in one process. Published entries, categories and release notes come from the shared database. There is no invented catalog.',
           ],
           [],
           [link('Explore tools', '/tools'), link('See available features', '/features')],
@@ -120,6 +120,85 @@ export function informationPages() {
       '/contribute',
       'How to contribute',
     ),
+    '/faq': page('Questions and answers', 'Short answers about using and listing on Docksite.', [
+      section(
+        'What is Docksite?',
+        [
+          'Docksite is an open directory of independent web tools. Each published tool has its own landing page with a description, category, tags and a link to where the tool runs.',
+        ],
+        [],
+        [link('Browse tools', '/tools')],
+      ),
+      section('Do I need an account to use it?', [
+        'No. The directory, categories, tool pages and the public JSON API work without signing in. You need an account to submit a project or to create short links.',
+      ]),
+      section(
+        'How do I get my tool listed?',
+        [
+          config.PROJECTS_ENABLED
+            ? 'Sign in and submit your working project with its public GitHub repository and HTTPS address. The owner reviews it. After approval, the CMS workspace walks you through the address, verification and publication.'
+            : 'Sign in and submit your working project URL. The owner reviews it. After approval, your dashboard shows a CMS link where you edit the landing page and publish it.',
+          'Review is manual and there is no fixed review time. Your dashboard shows the decision.',
+        ],
+        [],
+        [
+          link('Submit a project', config.PROJECTS_ENABLED ? '/projects/submit' : '/build'),
+          link('Submission help', '/help/submit-projects'),
+        ],
+      ),
+      section('Does Docksite host my tool?', [
+        'No. Developers host their own tools and stay responsible for their code and content. Docksite reviews listings and links to them. The URL shortener is the only tool built into Docksite.',
+      ]),
+      section(
+        'What address does a listing get?',
+        [
+          'Every published tool has a landing page at /tools/ followed by its name. The page links to the tool’s own address.' +
+            (config.PROJECTS_ENABLED
+              ? ' Approved projects can also use a Docksite subdomain or their own verified domain.'
+              : ''),
+        ],
+        [],
+        [link('Directory behavior', '/docs/directory')],
+      ),
+      section('Can I change my listing later?', [
+        'Yes. Developers can edit and unpublish their own listings in the CMS. A new tool address goes through owner review again.',
+      ]),
+      section(
+        'Can I use the directory data?',
+        ['Yes. The public JSON API returns published tools without an API key. It is read-only.'],
+        [],
+        [link('API reference', '/api/docs')],
+      ),
+      section(
+        'Is Docksite open source?',
+        [
+          settings.repository_url
+            ? 'Yes. The source code is MIT licensed and published in the repository linked below.'
+            : 'The code is MIT licensed. A public repository link has not been configured yet.',
+        ],
+        [],
+        settings.repository_url ? [link('Source code', settings.repository_url)] : [],
+      ),
+      section(
+        'I forgot my password. What can I do?',
+        [
+          'Password reset is not available yet. ' +
+            (contact
+              ? 'Email the contact address below from the address on your account.'
+              : 'A support contact has not been set up yet.'),
+        ],
+        [],
+        contactLinks,
+      ),
+      section(
+        'How do I report a listing or link?',
+        [
+          'Use Report abuse. Reports are stored privately for staff review. They do not remove anything automatically.',
+        ],
+        [],
+        [link('Report abuse', '/report-abuse')],
+      ),
+    ]),
     '/contribute': page('Contribute', 'Bring your project to the dock.', [
       section(
         'Submit a project',
