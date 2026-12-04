@@ -1,6 +1,14 @@
-# Scoped staging DNS trial — awaiting approval
+# Scoped staging DNS trial
 
-No real DNS trial, production deployment, merge or production publishing enablement is authorized by this plan. The public GitHub fixture is preparation only. Production flags stay OFF. Announce every later live mutation before performing it.
+The owner approved proceeding with the isolated staging trial on 2026-12-04 after reviewing this plan. This authorizes the single-host trial, fixture updates and cleanup below. Production deployment, merge and production publishing enablement remain outside scope. Production flags stay OFF. Announce every live mutation before performing it.
+
+## Execution environment
+
+The reviewed release runs on loopback with separate staging SQLite, uploads and operator data. It uses the real GitHub client, HTTPS checks, signed admin API, TOTP-protected local panel and the real guarded Cloudflare provider, restricted to the one trial hostname. Existing dependencies are reused; production databases and remote app services are untouched. Private runtime/access notes and recovery snapshots stay in ignored operational storage, never Git. Certificate results and actual observation coverage will be recorded after verification; a pending certificate is not a successful trial.
+
+The 2026-12-04 run completed submission, ownership, manual review/approval, domain selection/proof, setup-commit reapproval and final activation. Activation created the intended CNAME at about 13:47 UTC. Both authoritative nameservers and two recursive resolvers confirmed it; all five original zone records matched the baseline. Initial local NXDOMAIN caching cleared; the subsequent HTTPS check reached Pages and rejected its certificate because it did not cover the trial hostname. No listing was exposed. GitHub's health endpoint initially also reported cached DNS retrieval failure; no CAA restriction was found at the Docksite or dpdns.org parent. No repeated detach/reattach was performed.
+
+The windowless **Docksite staging Pages trial** laptop task checks for due observation milestones every five minutes. It records actual sample times, not invented uninterrupted coverage. After HTTPS and the staging directory pass, or the 24-hour deadline, it uses the dedicated staging operator's password/fresh TOTP through the real panel to suspend/archive, verifies guarded DNS cleanup, removes the fixture's CNAME binding and compares the zone with the baseline. It stops on cleanup errors rather than deleting unrelated records. It needs this laptop online and signed in; private operational notes describe recovery. The trial remains pending until those outcomes are verified.
 
 ## Prepared fixture
 
