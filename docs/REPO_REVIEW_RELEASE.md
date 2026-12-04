@@ -1,0 +1,29 @@
+# Repository review production release
+
+The owner approved the production code release after the real Pages staging trial passed. Altare now runs commit `75a2bde2db2d191d51c99d76502ab1a4aefb6d06` from `codex/volunteer-repo-review`. No branch was merged; `frontend-redesign` was untouched. Production publishing, repository review, demo mode and the admin API remain off. This deploy installs the workflow without opening volunteer publishing.
+
+## Validation and data
+
+All 53 tests passed, including the 42 existing tests, mocked browser lifecycle, real CLI and security cases. Lint and formatting passed. Before pushing, Gitleaks found no secrets in all 33 then-reachable commits or 302 current files; the additional configured-secret/private-prefix/operator-path scan found none. Only the review branch was pushed.
+
+Candidate preparation ran on Altare, keeping downloads and dependencies off the laptop. A disposable copy of production SQLite passed migration, integrity and foreign-key checks. Both the candidate and the old release served homepage, directory, CMS login, tools API and sitemap against the migrated copy, rehearsing code rollback.
+
+During the final maintenance window, writers stopped before a fresh SQLite online backup, including committed WAL contents. A separate restore copy passed integrity and foreign-key checks. Uploads, private settings, the old supervisor and a manifest were saved outside the release directory. The additive `review/011-repository-review.sql` migration completed at 15:44 UTC on 2026-12-04. Existing table counts matched exactly; only the migration count increased. No existing project was converted, approved or published.
+
+The first preparation probe used Node fetch, which ignored its custom Host header. The helper was corrected to use an HTTP request and the rehearsal passed. A module-cache mistake in the final handoff helper then required an additional explicit supervisor restart. These were deployment-helper faults; neither required changing application source or restoring data. The corrected helper is retained privately for reference, not automatic reruns.
+
+The new supervisor reported the release running at 15:45:32 UTC. During the longer handoff, the existing watchdog switched the apex to the read-only Bot fallback, then automatically restored the Altare target after five healthy checks. Browser verification on the public hostname at 15:48 UTC confirmed HTTP 200, primary health and no fallback banner. DNS caches can delay recovery for individual visitors. Bot's existing startup, fallback snapshot and write restrictions were preserved.
+
+## Access and rollback
+
+Use the ignored `storage/altare-migration/api.ps1` from the laptop for authenticated API operations; it reads the private parent workspace configuration without printing it. Never upload that folder. The live release is `/home/container/releases/75a2bde`; previous code remains `/home/container/releases/dc4bf38`. The stable startup is still `node /home/container/docksite-supervisor.cjs`. Persistent SQLite and uploads remain outside both release folders.
+
+Private reports on Altare are `release-prepare-report.json`, `release-activation-report.json`, `supervisor-report.json`, `backup-report.json` and `offsite-report.json`. The activation report's `starting-release` state records its handoff; the supervisor and subsequent external/browser checks establish actual readiness. The pre-release backup is named `backups/pre-review-75a2bde-*`; the precise folder and table counts are in the private activation report. Daily backups retain seven copies and are independently restore-verified on Bot. Laptop backup/monitor tasks still need the computer online and signed in; their launchers remain windowless.
+
+For a code rollback, announce the live change, confirm publishing/admin remain off, restore `docksite-supervisor.pre-review.cjs` as the stable supervisor through the API and restart Altare. The earlier release was rehearsed against the additive schema; preserve the current database and uploads. Check primary health, public routes and automatic DNS recovery. Do not overwrite current data with the stale fallback snapshot. Database restoration requires stopped writers and accounting for writes since the selected backup. Follow [the hosting recovery runbook](MIGRATION_ALTARE.md).
+
+## Remaining launch decision
+
+GitHub Pages is the tested domain mode. Redirect/wildcard ingress remains disabled and unproven. Before opening production publishing, explicitly authorize enablement, configure a scoped DNS token and the signed admin API with a private prefix/key and appropriate access restrictions, enroll the laptop operator and verify its CLI/panel against production. Use an optional read-only GitHub token; never deploy the broad fixture-management token. The supervisor deliberately forces publishing, repository review and admin flags off; an authorized launch must update both its overrides and private environment configuration. Enable the project and repository-review flags together only for that launch. Every project still requires ownership proof, manual approval, a current site-viewed note and final operator activation before DNS creation.
+
+The staging trial completed after about 86 minutes. The production migration's existing 24-hour monitoring window is still pending; neither it nor this release has completed a full 24-hour observation. A separate windowless Windows task, **Docksite review release 24 hour monitor**, samples all six public health/routes every five minutes into the small ignored `storage/altare-migration/release-monitor.json`. Its first sample passed; a final trigger records completion after the observation window. It requires this laptop online and signed in. The original migration monitor and backup task remain unchanged. Keep the fallback and backups running and inspect subsequent monitor reports. No additional volunteer DNS trial was run during this release.

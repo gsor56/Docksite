@@ -1,4 +1,6 @@
-# Deploy Docksite on Bot-Hosting.net
+# Docksite deployment
+
+Production uses Altare with a read-only Bot-Hosting fallback. Start with [the current hosting runbook](docs/MIGRATION_ALTARE.md) and [the repository-review release](docs/REPO_REVIEW_RELEASE.md). The Bot-Hosting instructions below describe the original host; do not restore a writable Bot startup while Altare is primary.
 
 ## Files and startup
 
@@ -9,7 +11,7 @@
 
 Use the Files tab or SFTP for uploads. The Domains, Startup and power controls are managed from the authenticated panel or Developer API. [Bot-Hosting setup guide](https://bot-hosting.net/docs/guides/set-up-a-deployment)
 
-### Current production startup
+### Historical Bot-Hosting startup
 
 Release `7c613da` runs from `/release-7c613da` in the deployment volume. The panel entry file is `index.js`. **Startup → Start command** is run from `/home/container`.
 

@@ -2,9 +2,9 @@
 
 ## Current state
 
-The owner approved migration, the final write freeze, Bot-Hosting's read-only fallback wrapper and automatic recovery. Production cutover completed on 2026-12-04 at 08:23:22 UTC. The apex CNAME points to `edge.go.altare.global`, DNS-only, TTL 60. Read-only verification during the publishing task confirmed this target, HTTP 200 and `{role:primary,ready:true}`. Bot's watchdog reported healthy/Altare desired at 12:41 UTC. Production managed publishing, demo and the admin API remain OFF; the new repository-review work has not been deployed.
+The owner approved migration, the final write freeze, Bot-Hosting's read-only fallback wrapper and automatic recovery. Production cutover completed on 2026-12-04 at 08:23:22 UTC. The apex CNAME points to `edge.go.altare.global`, DNS-only, TTL 60. Read-only verification during the publishing task confirmed this target, HTTP 200 and `{role:primary,ready:true}`. Bot's watchdog reported healthy/Altare desired at 12:41 UTC. Production managed publishing, demo and the admin API remain OFF; the repository-review code release has now been deployed with all publishing/admin flags still off. See [release verification and rollback](REPO_REVIEW_RELEASE.md).
 
-The approved production release is the actual Bot source `dc4bf38`, copied to Altare, not `frontend-redesign`. Bot's original source/data/startup are preserved. Its running startup was changed, with approval, to the read-only fallback described below; it is not an unchanged writable secondary.
+The initial approved production release was the actual Bot source `dc4bf38`. The separately approved repository-review release `75a2bde` now runs on Altare; `frontend-redesign` remains untouched. Bot's original source/data/startup are preserved. Its running startup was changed, with approval, to the read-only fallback described below; it is not an unchanged writable secondary.
 
 ## Access and paths
 
@@ -16,7 +16,7 @@ Use the private operator `.env` in the workspace parent, never the app environme
 - Bot API base: `https://bot-hosting.net/api/v1`, deployment `<deployment-id>`. Its authenticated shell endpoint is `/deployments/{id}/shell`; file reads use `files/content?path=...`. Startup changes auto-restart; power uses `{action:restart}`.
 - Altare allocation: `sg-sgp03.altare.global:25290`, Singapore, `<private-origin-address>`. SFTP is available separately. This is a Generic Node container, not a root SSH sandbox. Approved operations used the API/file/startup mechanism; do not describe SFTP as shell access.
 - Measured runtime: Debian 13.7, Node 24.22.2, UID/GID 988. Limits: 4096 MiB RAM, 20480 MiB disk, 125% shared CPU. Outbound HTTPS to npm, GitHub and Bot passed. No app-controlled public 80/443, root/sudo, systemd or OS firewall was established. Managed HTTPS forwards the assigned port. Container restart recovery passed; host-boot recovery remains unverified.
-- Altare source: `/home/container/releases/dc4bf38`; startup `node /home/container/docksite-supervisor.cjs`. App listens on 3000 behind the assigned-port adapter. It restores allowed Host/HTTPS values and restricts raw requests using published Cloudflare ranges. This is application filtering, not an exclusive authenticated origin or OS firewall.
+- Altare source: `/home/container/releases/75a2bde`; startup `node /home/container/docksite-supervisor.cjs`. App listens on 3000 behind the assigned-port adapter. It restores allowed Host/HTTPS values and restricts raw requests using published Cloudflare ranges. This is application filtering, not an exclusive authenticated origin or OS firewall.
 - Persistent data: `/home/container/storage/database.sqlite` and `/home/container/storage/uploads`. Private app environment: `<private-app-environment-file>`, mode 0600. Operator tokens were excluded from Altare app configuration.
 - Diagnostics: `/home/container/supervisor-report.json`, `backup-report.json`, `offsite-report.json`, `finalize-report.json`, `monitor-report.json`; logs under `/home/container/logs/`, rotated at about 2 MiB with three old files. Health: `https://docksite-migration.go.altare.global/.well-known/docksite-health`.
 

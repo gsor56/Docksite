@@ -4,6 +4,10 @@ Current apex hosting and automatic read-only fallback are documented in [MIGRATI
 
 ## Current host
 
+Altare is the current primary, with the existing apex-only automatic Bot fallback. Use [the current hosting runbook](MIGRATION_ALTARE.md) and [current release record](REPO_REVIEW_RELEASE.md). Publishing remains off; the following Bot domain notes describe the original setup.
+
+## Historical Bot-Hosting setup
+
 The Bot-Hosting deployment serves `https://docksite.dpdns.org` from `/release-7c613da/index.js` on the assigned `SERVER_PORT`. Cloudflare’s active zone has a DNS-only CNAME from `docksite.dpdns.org` to `ingress.bot-hosting.cloud`. Keep it DNS-only so the Bot-Hosting edge can serve TLS. Public resolvers can return the edge IP because Cloudflare flattens CNAMEs at the zone apex. Keep the existing TXT records while the hostname is attached.
 
 The provider’s original hostname is `jra1rczj3i.apps.bot-hosting.cloud`. It is configured as `LEGACY_PLATFORM_HOST` and sends uncached HTTP 302 redirects for GET and HEAD, preserving the request path and query. The target comes from `BASE_DOMAIN` and `URL_SCHEME`. Forms and signed requests use the canonical hostname directly.
