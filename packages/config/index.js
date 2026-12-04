@@ -10,6 +10,7 @@ const testFlags = {
   PROJECTS_ENABLED: process.env.PROJECTS_ENABLED,
   PROJECTS_DEMO: process.env.PROJECTS_DEMO,
   ADMIN_API_ENABLED: process.env.ADMIN_API_ENABLED,
+  PROJECT_REPO_REVIEW_ENABLED: process.env.PROJECT_REPO_REVIEW_ENABLED,
 };
 dotenv.config({ path: resolve(rootPath, '.env'), quiet: true });
 
@@ -72,10 +73,14 @@ const schema = z.object({
   SUBMISSION_RATE_MAX: integer(10),
   LINK_CREATE_RATE_MAX: integer(30),
   PROJECTS_ENABLED: flag(),
+  PROJECT_REPO_REVIEW_ENABLED: flag(),
+  GITHUB_READ_TOKEN: z.string().default(''),
+  GITHUB_REPO_MAX_KB: integer(102400, 1048576),
   PROJECTS_DEMO: flag(),
   PROJECTS_DEMO_DATA_DIR: z.string().min(1).default('./storage/projects-demo'),
   PROJECT_DOMAIN_SUFFIX: projectHost.default('ds.tech').transform((value) => value.toLowerCase()),
   PROJECT_DNS_MODE: z.enum(['redirect', 'github-pages']).default('redirect'),
+  PROJECT_REDIRECT_INGRESS_READY: flag(),
   PROJECT_DNS_ALLOWED_HOSTNAME: z
     .union([z.literal(''), projectHost])
     .default('')

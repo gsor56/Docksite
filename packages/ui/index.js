@@ -37,6 +37,7 @@ export function configureApp(app, scope, appDirectory) {
     res.locals.basePath = basePath;
     res.locals.scope = scope;
     res.locals.projectsEnabled = config.PROJECTS_ENABLED;
+    res.locals.repoReviewEnabled = config.PROJECT_REPO_REVIEW_ENABLED;
     res.locals.projectsPaused = config.PROJECTS_ENABLED && publishingPaused();
     res.locals.projectsDemo = config.PROJECTS_DEMO;
     res.locals.user = null;

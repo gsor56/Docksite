@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { config } from '@docksite/config';
 import { rateLimit } from 'express-rate-limit';
 import { requireUser } from '@docksite/auth/roles';
 import { formLimit } from '@docksite/auth/rate-limit';
@@ -12,14 +13,24 @@ import {
   acceptProjectToken,
   projectReports,
   projectsFor,
+  ownedProject,
   requirePublishingAvailable,
   submitProject,
 } from '@docksite/db/repositories/projects';
 import { reportForm, report } from '../controllers/information.js';
+import { publicReview } from '@docksite/db/repositories/repo-reviews';
+import {
+  submitRepository,
+  verifyRepository,
+  renewRepositoryProof,
+  resyncRepository,
+} from '@docksite/utils/volunteer-review';
+import { archiveOwnedProject } from '@docksite/utils/project-publishing';
 
 const router = Router();
 const ipLimit = formLimit(8);
 const userLimit = formLimit(5, (req) => String(req.user.id));
+const verificationLimit = formLimit(30, (req) => String(req.user.id));
 const abuseLimit = formLimit(8);
 const privatePage = (req, res, next) => {
   res.locals.noindex = true;
@@ -36,12 +47,79 @@ router.get('/projects/submit', requireUser, privatePage, (req, res) => {
 });
 router.post('/projects/submit', requireUser, privatePage, ipLimit, userLimit, async (req, res) => {
   requirePublishingAvailable();
+  if (config.PROJECT_REPO_REVIEW_ENABLED) {
+    const { project, token } = await submitRepository(
+      req.body,
+      req.user,
+      req.app.locals.repoReviewServices,
+    );
+    return res.render('projects/status', {
+      title: 'Verify your repository',
+      project,
+      review: publicReview(project.id),
+      token,
+    });
+  }
   const input = projectInput(req.body);
   await validateRepository(input.repo_url);
   submitProject(input, req.user);
   req.session.flash = 'Your project is awaiting review.';
   res.redirect('/projects');
 });
+
+router.get('/projects/:id/status', requireUser, privatePage, (req, res) => {
+  const project = ownedProject(parse(idSchema, req.params.id), req.user);
+  res.render('projects/status', {
+    title: project.name,
+    project,
+    review: publicReview(project.id),
+    token: null,
+  });
+});
+router.post(
+  '/projects/:id/ownership',
+  requireUser,
+  privatePage,
+  verificationLimit,
+  async (req, res) => {
+    const id = parse(idSchema, req.params.id);
+    await verifyRepository(id, req.user, req.app.locals.repoReviewServices);
+    req.session.flash = 'Repository verified. The operator can now review your submission.';
+    res.redirect('/projects/' + id + '/status');
+  },
+);
+router.post('/projects/:id/new-proof', requireUser, privatePage, verificationLimit, (req, res) => {
+  const id = parse(idSchema, req.params.id);
+  const token = renewRepositoryProof(id, req.user);
+  res.render('projects/status', {
+    title: 'Verify your repository',
+    project: ownedProject(id, req.user),
+    review: publicReview(id),
+    token,
+  });
+});
+router.post(
+  '/projects/:id/resync',
+  requireUser,
+  privatePage,
+  verificationLimit,
+  async (req, res) => {
+    const id = parse(idSchema, req.params.id);
+    await resyncRepository(id, req.user, req.body, req.app.locals.repoReviewServices);
+    res.redirect('/projects/' + id + '/status');
+  },
+);
+router.post(
+  '/projects/:id/withdraw',
+  requireUser,
+  privatePage,
+  verificationLimit,
+  async (req, res) => {
+    const id = parse(idSchema, req.params.id);
+    await archiveOwnedProject(id, req.user, req.app.locals.repoReviewServices?.provider);
+    res.redirect('/projects');
+  },
+);
 
 function activeListing(req) {
   const tool = findTool(parse(slugSchema, req.params.slug));

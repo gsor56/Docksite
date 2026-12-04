@@ -1,5 +1,7 @@
 # Docksite
 
+For checkout locations, the owner's server-first storage preference and ongoing access-documentation rules, start with the [workspace README](../README.md). Keep large operational files on private server storage where practical; follow [deployment storage instructions](DEPLOYMENT.md#sqlite-persistence-and-backups) and preserve required recovery backups.
+
 Docksite connects independently identifiable tools through a dynamic directory, shared accounts and a separate CMS. The URL shortener is the only built-in executable tool. Reviewed externally hosted projects can also be listed; a listing does not deploy a project.
 
 ## Current implementation
@@ -50,6 +52,8 @@ The database starts without tools. When the URL Shortener is ready, the owner ca
 
 ## Publish an external tool
 
+The repository-only review extension is opt-in with `PROJECT_REPO_REVIEW_ENABLED=true` alongside managed projects. Volunteers submit only a GitHub repo, prove ownership with a hashed one-time file token, and receive an advisory report. Signed laptop review approves first; domain selection follows; only the final operator activation authorizes guarded DNS. [Local setup, tests and domain recommendation](docs/VOLUNTEER_REVIEW.md). Production keeps all publishing flags off.
+
 With `PROJECTS_ENABLED=true`, sign in to the main app, submit a public GitHub repo and a working HTTPS tool, and follow the owner’s decision in **My projects**. Approval opens the CMS workspace. Choose a Docksite or custom domain, verify ownership and publish a directory listing and landing page. Developers host their tools. Docksite manages DNS only for its own subdomains and redirects visitors to the approved URL.
 
 The older submission workflow stays available for existing listings and for ideas. With managed projects disabled, working-tool submissions still use **CMS → Submissions** and the existing draft and publish flow.
@@ -96,6 +100,8 @@ Use npm start --workspace with the same workspace names for non-watch execution.
 | API reference   | http://localhost:3000/api/docs  |
 
 ## Live deployment and debugging
+
+Altare is production primary on the approved `dc4bf38` release. Bot-Hosting runs the approved read-only fallback with a visible banner and an apex-only automatic failover/recovery watchdog. Final SQLite/WAL restore/count checks and independent backup restore passed. The apex CNAME is DNS-only to Altare with TTL 60; no publishing-task production changes were made. The 24-hour observation is still pending. [Access, storage, backup tasks and rollback](docs/MIGRATION_ALTARE.md).
 
 The **Docksite** deployment on Bot-Hosting.net runs release `7c613da` on Node 24 from `/home/container/release-7c613da/index.js`. The panel entry file is `index.js`, and the custom start command selects the active release. The app listens on the assigned `SERVER_PORT`. SQLite and uploads use absolute paths under `/home/container/storage`. The volume-root source remains available for rollback. [Live startup and storage](DEPLOYMENT.md)
 

@@ -9,6 +9,7 @@
     <% if (listing?.status === 'published') { %><a class="btn btn-secondary" href="<%= platformUrl('/tools/' + listing.slug) %>">View listing</a><% } %>
   </div>
   <% if (project.review_reason) { %><p class="alert"><%= project.review_reason %></p><% } %>
+  <% if (review) { %><p>Review state: <%= review.state.replaceAll('_', ' ') %>. <a href="<%= platformUrl('/projects/' + project.id + '/status') %>">Ownership and submission status</a></p><% if (review.report) { %><%- include('partials/repo-report', { review }) %><% } %><p>Only the operator can create DNS after the final site check.</p><% } %>
   <ol class="how-it-works">
     <li><span class="step-number">1</span><p>Owner review</p></li>
     <li><span class="step-number">2</span><p>Choose a domain</p></li>
@@ -21,6 +22,7 @@
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="type" value="subdomain">
         <h2>Docksite subdomain</h2>
+        <% if (review) { %><label class="label">Delivery<select class="input" name="mode"><option value="github-pages">GitHub Pages (default)</option><option value="redirect">Docksite redirect (requires operator HTTPS setup)</option></select></label><% } %>
         <% if (dnsMode === 'github-pages') { %><p>Serve the approved repository from its default GitHub Pages URL first.</p><% } %>
         <label class="label">Name before .<%= suffix %><input class="input" name="address" minlength="3" maxlength="40" required></label>
         <button class="btn">Choose subdomain</button>
@@ -42,9 +44,9 @@
       <% if (domain.type === 'custom') { %><p>Attach <code><%= domain.hostname %></code> to the tool at your hosting provider. Confirm it opens over HTTPS with a valid certificate, then add the TXT record below.</p><p>Add a TXT record at <code class="break">_docksite.<%= domain.hostname %></code> with the value <code class="break"><%= domain.verification_token %></code>.</p><% } %>
       <% if (domain.dns_mode === 'github-pages') { %>
         <ol class="stack">
-          <li>Add <code>.well-known/docksite.txt</code> to your Pages source with the line below. Include <code>.nojekyll</code> for a plain static site. Select <strong>Verify Pages site</strong> before attaching the hostname.</li>
+          <li>Add <code>.well-known/docksite.txt</code> to your Pages source with the line below. Include <code>.nojekyll</code> for a plain static site. Select the verification button below before attaching the hostname.</li>
           <li>In the approved GitHub repository, open <strong>Settings → Pages → Custom domain</strong> and save <code class="break"><%= domain.hostname %></code>.</li>
-          <li>Return here and select <strong>Create DNS record</strong>. Docksite creates a DNS-only CNAME to <code class="break"><%= domain.target %></code>.</li>
+          <li>Return here and request a final check. The operator creates a DNS-only CNAME to <code class="break"><%= domain.target %></code> after activation.</li>
           <li>Allow up to 24 hours after the Pages DNS check passes for GitHub to issue a certificate. Enable <strong>Enforce HTTPS</strong> in Pages when it becomes available. Docksite checks the certificate and ownership file at the exact hostname before publishing.</li>
         </ol>
         <p>If Pages reports a DNS or certificate error, ask the operator to check for conflicting A, AAAA or TXT records at this hostname and CAA rules that block Let’s Encrypt.</p>
@@ -64,10 +66,10 @@
       <% } %>
       <% if (domain.dns_action === 'remove') { %><p>DNS removal is pending.</p><% } %>
       <% if (domain.check_error && !waitingForCertificate) { %><p><%= domain.check_error %></p><% } %>
-      <% if (project.state === 'domain_chosen' && !projectsPaused) { %>
+      <% if (project.state === 'domain_chosen' && !projectsPaused && (!review || review.state === 'domain_requested')) { %>
         <form method="post" action="<%= projectPath %>/verify">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn"><%= domain.dns_mode === 'github-pages' ? (!domain.verified_at ? 'Verify Pages site' : domain.dns_record_id ? 'Check HTTPS and publish' : 'Create DNS record') : 'Verify and publish' %></button>
+          <button class="btn"><%= review ? 'Verify domain and request final check' : domain.dns_mode === 'github-pages' ? (!domain.verified_at ? 'Verify Pages site' : domain.dns_record_id ? 'Check HTTPS and publish' : 'Create DNS record') : 'Verify and publish' %></button>
         </form>
       <% } %>
     </div>

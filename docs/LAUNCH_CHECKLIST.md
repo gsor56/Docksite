@@ -1,5 +1,7 @@
 # Docksite launch checklist
 
+For repository-only publishing, follow [the review release gate](VOLUNTEER_REVIEW.md#release-gate). Run disposable mocked tests with `PROJECT_REPO_REVIEW_ENABLED=true`; a GitHub upload does not enable production publishing. A scoped Pages HTTPS trial still needs approval. Redirect delivery requires proven hostname HTTPS ingress; keep `PROJECT_REDIRECT_INGRESS_READY=false` until then.
+
 1. **Back up and configure.** Take a consistent SQLite backup and a copy of the project and private settings outside the deployment. Keep uploads with the backup. Install the pinned dependencies with `npm ci`. `npm run configure` creates a private `.env` with fresh `SESSION_SECRET`, `CMS_SESSION_SECRET`, `ANALYTICS_HASH_SECRET` and `SETUP_TOKEN`. It leaves an existing file alone. The managed and admin flags default to `false`. [Environment reference](../.env.example)
 
 2. **Start locally.** In the app `.env`, keep `BASE_DOMAIN=localhost`, `URL_SCHEME=http` and `URL_MODE=path`. Run `npm run migrate` before `npm run dev`. Open the platform on port 3000 and the CMS on port 3001 or at `/cms`. The shortener is on port 3002 when its listing is published. Create the first owner at `/cms/setup` using a private setup token, or use `npm run setup:owner` with `OWNER_USERNAME`, `OWNER_EMAIL` and `OWNER_PASSWORD`. Clear the setup credentials after use.

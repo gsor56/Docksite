@@ -2,6 +2,24 @@
 
 ## Working state
 
+Publication preparation verified the owner's GitHub noreply identity, scanned all reachable Git history and current source, and replaced private infrastructure identifiers and local paths in new public documentation with placeholders. Exact operational notes remain in ignored private storage. A new disposable Pages fixture and approval-gated DNS/HTTPS plan are recorded in [STAGING_DNS_TRIAL.md](STAGING_DNS_TRIAL.md). No real DNS trial, production deployment or publishing enablement occurred.
+
+The two Docksite Windows backup/monitor tasks now use a windowless Windows Script Host launcher to avoid PowerShell startup flashes while retaining their triggers and scripts. Previous task XML and the launcher are retained in ignored operational storage for rollback. No unrelated system tasks were changed.
+
+Repository review work is on `codex/volunteer-repo-review`, based on `dc4bf38`. The owner authorized uploading reviewed source to GitHub after verification; this does not authorize merging, production deployment, DNS tests or publishing enablement. The frontend-redesign worktree remains untouched. The final 11-test extension run passed after the Pages setup-commit reapproval fix; all 42 original tests passed unchanged, and lint/formatting passed.
+
+Storage cleanup removed the redundant 8.05 MiB `storage/publication-audit/gitleaks.zip` after comparing its executable hash with the retained extracted tool. Private backups, normal data, dependencies and source were preserved. Automatic approval review blocked removal of the task-created leftover Windows temp folder `<local-disposable-test-folder>`; it contains only a disposable test operator database. Commit identity was verified through the authenticated GitHub account; only its noreply address is used. Public source is uploaded only on the review branch after the full-history and current-file publication scan.
+
+Altare is production primary on the approved `dc4bf38` release after the authorized 2026-12-04 08:23 UTC cutover. Bot runs an authorized read-only snapshot fallback with a banner and apex-only DNS watchdog. Final SQLite/WAL restore/count checks, fallback drill and recovery to Altare passed. Independent backup restore passed; Windows backup/monitor tasks need this computer online and signed in. At 12:41 UTC the watchdog reported primary healthy. The 24-hour observation remains pending. Managed publishing and production admin API stay off. [Current access and rollback](MIGRATION_ALTARE.md).
+
+The new repository-only workflow is local and opt-in: `PROJECT_REPO_REVIEW_ENABLED=true`. It adds strict repo input, GitHub metadata/derived addresses, hashed expiring ownership proof, advisory reports, detailed review states in an additive side table, CLI/panel decisions, final operator activation and commit-change flags. It reuses existing CMS/accounts/tokens/DNS guards/cleanup. No app, route, existing column/table or test was removed. No third-party code runs. No normal database migration, production deployment or real DNS test was performed for this extension. See [implementation/access details](VOLUNTEER_REVIEW.md).
+
+The original 42 tests plus 11 new tests passed (53 total), including mocked browser/real CLI lifecycle, fresh panel TOTP, SSRF/DNS pinning, IDOR, CSRF, XSS, limits, migration backups and operator-gated Pages certificate waiting. Lint and formatting passed. The owner approved a read-only live check of the existing Stage 1 repo; it is public/unarchived at HEAD `a200dcb9c32cc5b15998ca29a6c919285939f86d`. No new repo was created.
+
+Changed view files: `apps/platform/views/projects/submit.ejs`, `apps/cms/views/projects/show.ejs`, `packages/ui/views/partials/project-fields.ejs`, `packages/ui/views/partials/repo-report.ejs` (new), `packages/ui/views/projects/index.ejs`, `packages/ui/views/projects/status.ejs` (new), `tools/admin-local/views/project.ejs`. Shared classes/partials are reused; no CSS or frontend-redesign changes.
+
+Workspace orientation on 2026-12-04 confirmed `toolbox` on `main` and the linked `docksite-frontend` worktree on `frontend-redesign`, both initially clean at `dc4bf38`. The [workspace README](../../README.md) now records the owner's server-first storage preference, access references and ongoing documentation workflow. Playwright's tab inventory was reachable and showed only `about:blank`; authenticated main-browser and hosting access were not verified. No app behavior, existing data, deployment settings or remote files changed during orientation.
+
 Docksite has an independent public library, CMS and URL Shortener. The optional managed workflow lets developers submit hosted projects, receive owner approval, verify a Docksite or custom domain and publish from the existing CMS. The existing legacy submission and draft flow serves older listings and remains the default when managed projects are disabled.
 
 All 30 requested public route patterns exist. Unknown/unpublished release details return 404. Privacy, Terms, the remaining policy drafts and coming-soon pages return 200 with noindex and sitemap exclusion. No records are fabricated.
@@ -63,7 +81,7 @@ Uptime alerts, the roadmap and contributor directory, an integrations catalog, f
 
 Public legal operator, jurisdiction and age rules, retention, processors and maintained contact channels need decisions and review. Production app cleanup is a separate command. Rate limits are per process. SMTP records recipient acceptance.
 
-Bot-Hosting runs Node 24 from `/release-7c613da/index.js` at `https://docksite.dpdns.org/`. The provider alias redirects to the custom hostname. Persistent SQLite and uploads are under `/home/container/storage`, and the previous source is still at the volume root. The README gives the Developer API lookup, CMS and crawler endpoints, and recovery steps. Initial owner setup uses `/cms/setup`.
+Altare now runs `dc4bf38` with persistent data under `/home/container/storage`; Bot preserves the old source/data and runs a separate read-only fallback copy. Use [MIGRATION_ALTARE.md](MIGRATION_ALTARE.md) for current startup paths and safe rollback. Earlier release notes in this handoff describe historical deployments.
 
 ## Suggested next work
 

@@ -1,5 +1,7 @@
 # Managed project lifecycle
 
+Repository-only review is an opt-in extension with `PROJECT_REPO_REVIEW_ENABLED=true`. Its ownership file, advisory report, detailed states and final operator-only activation are documented in [Repository review](VOLUNTEER_REVIEW.md) and [Publishing guide](PUBLISH_A_PROJECT.md). The original state table and volunteer-publication steps below describe legacy projects without a repository review record; they cannot bypass the new gate. New review states are stored additively alongside the compatibility publication state. Production managed publishing remains off.
+
 Developers operate their own tools. Docksite reviews the submitted destination, verifies ownership, hosts the directory landing page and optionally issues a redirect hostname. It does not deploy third-party code.
 
 [Developer publishing guide](PUBLISH_A_PROJECT.md)

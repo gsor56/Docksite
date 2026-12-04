@@ -1,5 +1,34 @@
 # Docksite administration
 
+## Repository-only submissions
+
+With `PROJECT_REPO_REVIEW_ENABLED=true`, the panel/CLI show proof status, advisory report/timestamp, pinned commit, account age, derived address, detailed states and a tool-site-viewed note. Needs-attention includes changed HEAD commits and failed reports. Repository decisions use this signed interface, not the old CMS review route.
+
+```sh
+node tools/admin-local/cli.js requests my-operator
+node tools/admin-local/cli.js projects my-operator "" awaiting_review
+node tools/admin-local/cli.js projects my-operator "" awaiting_final_check
+node tools/admin-local/cli.js project my-operator 12
+node tools/admin-local/cli.js open-links my-operator 12
+node tools/admin-local/cli.js checks my-operator 12
+node tools/admin-local/cli.js review my-operator 12
+node tools/admin-local/cli.js approve my-operator 12
+node tools/admin-local/cli.js decline my-operator 12 "Please improve the README."
+node tools/admin-local/cli.js request-changes my-operator 12 "Explain the license."
+node tools/admin-local/cli.js viewed my-operator 12 "Tool site viewed; checked its main flow."
+node tools/admin-local/cli.js activate my-operator 12
+node tools/admin-local/cli.js block-repository my-operator owner/repo "Abuse review."
+node tools/admin-local/cli.js unblock-repository my-operator owner/repo "Review completed."
+```
+
+`open-links` opens only on explicit invocation; it does not record a manual check. `viewed` records that check. Approval needs proof and a pinned commit. Volunteer domain verification queues a final check, not DNS. `activate` alone authorizes creation; the guarded worker handles retries and Pages HTTPS. Changed commits, missing addresses and missing/mismatched manual checks block activation.
+
+Pages setup can change HEAD when proof/CNAME files are committed. After resync (or `checks` then `review`), `approve` can explicitly approve the new commit while preserving a selected domain with an unchanged destination. It returns to domain verification/final check, never creates DNS, and requires another `viewed` note bound to the new approved commit before activation.
+
+Decline/reject, suspend and remove require password re-entry in the CLI, in addition to TOTP login. For repository projects the panel requires password re-entry and a fresh TOTP per destructive action. Legacy moderation retains compatibility behavior. The signing-key threat model below still applies: the server trusts signatures rather than independently verifying laptop TOTP.
+
+[Local setup and domain recommendation](VOLUNTEER_REVIEW.md)
+
 The owner can review projects in the existing CMS. The optional admin API also supports a loopback panel and CLI on the operator’s computer. The admin API and local operator store are independent of browser sessions and public registration.
 
 ## Configure the API

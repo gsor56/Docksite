@@ -13,6 +13,7 @@
         <td><%= project.name %><% if (project.review_reason) { %><div class="muted"><%= project.review_reason %></div><% } %></td>
         <td><%= project.state.replaceAll('_', ' ') %></td>
         <td>
+          <% if (repoReviewEnabled) { %><a href="<%= platformUrl('/projects/' + project.id + '/status') %>">Submission status</a> <% } %>
           <% if (scope === 'cms') { %><a href="<%= basePath %>/projects/<%= project.id %>">Open project</a>
           <% } else if (!['submitted','rejected','archived'].includes(project.state)) { %><a href="<%= cmsUrl('/projects/' + project.id) %>">Open CMS workspace</a>
           <% } else { %>Awaiting availability<% } %>

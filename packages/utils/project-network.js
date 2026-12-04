@@ -32,55 +32,59 @@ export function publicAddress(address) {
   return ip.range() === 'unicast' && (ip.kind() === 'ipv4' || ip.match(globalV6, 3));
 }
 
-async function publicRequest(url, limit) {
-  let addresses;
-  try {
-    addresses = await lookup(url.hostname, { all: true });
-  } catch {
-    throw networkError();
-  }
-  if (!addresses.length || addresses.some(({ address }) => !publicAddress(address)))
-    throw new HttpError(422, 'The hostname must resolve only to public addresses.');
-  const pinned = addresses[0];
-  return new Promise((resolve, reject) => {
-    const request = httpsRequest(
-      url,
-      {
-        agent: false,
-        signal: AbortSignal.timeout(7000),
-        family: pinned.family,
-        lookup: (hostname, options, callback) => {
-          if (options.all) callback(null, [pinned]);
-          else callback(null, pinned.address, pinned.family);
+export function createPublicRequest({ resolve = lookup, transport = httpsRequest } = {}) {
+  return async (url, limit) => {
+    let addresses;
+    try {
+      addresses = await resolve(url.hostname, { all: true });
+    } catch {
+      throw networkError();
+    }
+    if (!addresses.length || addresses.some(({ address }) => !publicAddress(address)))
+      throw new HttpError(422, 'The hostname must resolve only to public addresses.');
+    const pinned = addresses[0];
+    return new Promise((resolve, reject) => {
+      const request = transport(
+        url,
+        {
+          agent: false,
+          signal: AbortSignal.timeout(7000),
+          family: pinned.family,
+          lookup: (hostname, options, callback) => {
+            if (options.all) callback(null, [pinned]);
+            else callback(null, pinned.address, pinned.family);
+          },
+          headers: { 'User-Agent': 'Docksite project verification', Accept: '*/*' },
         },
-        headers: { 'User-Agent': 'Docksite project verification', Accept: '*/*' },
-      },
-      (response) => {
-        const status = response.statusCode;
-        const location = response.headers.location;
-        if (status !== 200 || limit === 0) {
-          response.destroy();
-          resolve({ status, location, body: '' });
-          return;
-        }
-        let bytes = 0;
-        const chunks = [];
-        response.on('data', (chunk) => {
-          bytes += chunk.length;
-          if (bytes > limit)
-            response.destroy(new HttpError(422, 'The verification response is too large.'));
-          else chunks.push(chunk);
-        });
-        response.on('error', reject);
-        response.on('end', () =>
-          resolve({ status, location, body: Buffer.concat(chunks).toString('utf8') }),
-        );
-      },
-    );
-    request.on('error', (error) => reject(networkError(error)));
-    request.end();
-  });
+        (response) => {
+          const status = response.statusCode;
+          const location = response.headers.location;
+          if (status !== 200 || limit === 0) {
+            response.destroy();
+            resolve({ status, location, body: '' });
+            return;
+          }
+          let bytes = 0;
+          const chunks = [];
+          response.on('data', (chunk) => {
+            bytes += chunk.length;
+            if (bytes > limit)
+              response.destroy(new HttpError(422, 'The verification response is too large.'));
+            else chunks.push(chunk);
+          });
+          response.on('error', reject);
+          response.on('end', () =>
+            resolve({ status, location, body: Buffer.concat(chunks).toString('utf8') }),
+          );
+        },
+      );
+      request.on('error', (error) => reject(networkError(error)));
+      request.end();
+    });
+  };
 }
+
+const publicRequest = createPublicRequest();
 
 export async function siteResponse(address, { request = publicRequest, limit = 0 } = {}) {
   let url = httpsUrl(address);

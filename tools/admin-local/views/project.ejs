@@ -11,6 +11,25 @@
     <% if (project.dns_action) { %><p>DNS <%= project.dns_action %> pending.</p><% } %>
     <% if (project.review_reason) { %><p><%= project.review_reason %></p><% } %>
     <% if (project.open_reports) { %><p><%= project.open_reports %> open abuse reports</p><% } %>
+    <% if (project.review) { const review = project.review; %>
+      <h2>Repository review</h2>
+      <p class="break">Pinned commit: <%= review.pinned_commit || 'Unavailable' %></p>
+      <p>Owner account created: <%= review.owner_created_at || 'Unavailable' %></p>
+      <p>Tool site viewed: <%= review.site_viewed_at ? formatTime(review.site_viewed_at) + ' UTC by ' + review.site_viewed_by : 'Not recorded' %></p>
+      <% if (review.repo_changed) { %><p class="alert">Repository changed since approval. Re-review required.</p><% } %>
+      <% if (review.report) { %><p>Automated advice only. Checked <%= review.report.checkedAt %>.</p><ul><% for (const item of review.report.items) { %><li><strong><%= item.status %></strong>: <%= item.message %></li><% } %></ul><% } %>
+      <% for (const [action,label] of [['checks','Run checks again'],['review','Start review'],['approve','Approve'],['viewed','Tool site viewed'],['activate','Final check: activate'],['restore','Restore for verification']]) { %>
+        <form method="post" action="/projects/<%= project.id %>/<%= action %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-secondary"><%= label %></button></form>
+      <% } %>
+      <form class="stack" method="post" action="/projects/<%= project.id %>/request-changes"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><label class="label">Changes needed<input class="input" name="reason" required maxlength="500"></label><button class="btn btn-secondary">Request changes</button></form>
+      <% for (const [action,label] of [['decline','Decline'],['suspend','Suspend'],['remove','Remove']]) { %><details><summary><%= label %></summary><form class="stack" method="post" action="/projects/<%= project.id %>/<%= action %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="label">Reason<input class="input" name="reason" maxlength="500" required></label>
+        <label class="label">Operator password<input class="input" name="current_password" type="password" required autocomplete="current-password"></label>
+        <label class="label">Fresh one-time code<input class="input" name="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
+        <button class="btn btn-secondary danger"><%= label %></button>
+      </form></details><% } %>
+    <% } else { %>
     <div class="btn-row">
       <% for (const [action, label, available] of [['approve', 'Approve', project.state === 'submitted'], ['suspend', 'Suspend', ['approved','domain_chosen','live'].includes(project.state)], ['restore', 'Restore for verification', project.state === 'suspended']]) { %>
         <% if (available) { %><form method="post" action="/projects/<%= project.id %>/<%= action %>">
@@ -33,6 +52,7 @@
         <div><button class="btn btn-secondary danger">Remove project</button></div>
       </form>
     </details><% } %>
+    <% } %>
   </article>
   <div class="section-heading"><h2>Audit trail</h2></div>
   <%- include('partials/audit-table') %>

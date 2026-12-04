@@ -1,0 +1,45 @@
+# Scoped staging DNS trial — awaiting approval
+
+No real DNS trial, production deployment, merge or production publishing enablement is authorized by this plan. The public GitHub fixture is preparation only. Production flags stay OFF. Announce every later live mutation before performing it.
+
+## Prepared fixture
+
+- Repository: https://github.com/gsor56/docksite-pages-trial-20261204-c338cf
+- Pages: https://gsor56.github.io/docksite-pages-trial-20261204-c338cf/
+- Source: `main`, repository root; one static HTML page and README, no third-party dependencies or executable services.
+- `docksite-verify.txt` explicitly says proof is pending. It is not a valid token. Only after an approved staging submission generates the one-time challenge will the operator commit that exact token to this disposable repository. Docksite stores only its hash; never put it in logs, screenshots or this plan. The token is intentionally public in the proof file and is single-use.
+
+## Prerequisites and checkpoints
+
+1. Obtain the owner's go-ahead for the isolated staging deployment and one-host DNS trial. Use this reviewed release with a separate staging SQLite/uploads directory and operator configuration. Back up SQLite before additive migrations. Production remains on its approved release with publishing OFF.
+2. Restrict the guarded provider with `PROJECT_DNS_ALLOWED_HOSTNAME` to one fresh, non-reserved label, proposed `trial-pages-20261204.docksite.dpdns.org`. Confirm it is free both in application records and authoritative DNS. Stop rather than replace an existing record. Take a private baseline of apex, www, reserved names and all zone records; never put credentials or account IDs in public reports.
+3. Scope the Cloudflare token to this zone with only required DNS permissions; provider-side tokens do not constrain a single hostname, so retain application guards and operator review. Configure the API only for the separate staging service. Confirm final activation requires a signed operator action, fresh proof/pin/report and a site-viewed note. Keep frontend-redesign untouched.
+4. Rehearse `node tools/admin-local/cli.js pause-publishing <operator>` against the isolated staging service with mock DNS first. Keep an authenticated panel available. Pause prevents new publishing but does not delete existing DNS. Keep the provider token revocation control and the exact tracked-record cleanup procedure ready; never use zone-wide deletion. Keep the apex failover watchdog independent of this trial.
+
+## Full flow after approval
+
+1. Confirm the fixture's default Pages HTTPS address serves the expected page. Submit only its repository URL, name and description through a staging volunteer account. Record the project ID and current report; nothing is automatically approved.
+2. Commit the freshly issued `docksite-verify.txt` challenge to the default branch, then use **Check now**. Require verified ownership, current metadata/report and a pinned HEAD. Re-run checks after every setup commit.
+3. Owner reviews the report in CLI and loopback panel and explicitly approves. Volunteer selects the single allowed hostname with Pages mode, then adds that custom domain in repository Pages settings and completes the existing domain ownership instructions. This may create a Pages CNAME commit and change HEAD: resync, review and explicitly reapprove that commit, preserving the selected hostname. Record a new **Tool site viewed** note bound to this commit and approved destination.
+4. Before final activation, confirm the exact planned record is a DNS-only CNAME to `gsor56.github.io`, without scheme/path/port. Explain the pending-certificate step. Owner gives final activation; announce the live DNS change immediately beforehand. Only the guarded provider creates the tracked record. Record its ID privately and verify authoritative DNS and two recursive resolvers.
+5. Confirm Pages API domain binding/build/DNS status. Poll HTTPS using normal certificate validation, checking hostname/SAN, expected body, response/redirect chain and no downgrade. A pending certificate keeps the listing private; never bypass validation. After HTTPS succeeds, verify the directory link and landing page.
+6. Suspend with password re-entry and fresh TOTP. Verify the tracked CNAME disappears and listing is unavailable. Remove/archive using the existing operator command, confirm no remaining tracked active record, pending retry or orphan, then compare the zone with the baseline. Apex, www, reserved names, unrelated TXT and deeper names must be unchanged. Do not restore/create additional DNS as part of this plan unless explicitly authorized.
+7. Clear the fixture's Pages custom-domain binding after DNS removal, then return it to default Pages or remove the disposable repo only with owner approval. Retain a short redacted outcome report and restore-verified staging backup; remove disposable local artifacts only after checks.
+
+## Certificate wait and troubleshooting
+
+Allow up to 24 hours after correct DNS and Pages validation, with certificate validation enabled throughout. At activation, +5, +15, +30 and +60 minutes, then hourly through hour 24, record UTC timestamp, authoritative/recursive CNAME, Pages build/DNS/certificate state, HTTPS result and next action. Never log tokens or authenticated response bodies. Stop writes during investigation; polling is read-only. A laptop interruption is a monitoring gap, not a completed observation. At hour 24, report pass/fail and actual sample coverage.
+
+If pending, check the exact custom-domain value, public repository/Pages source and successful build; verify CNAME targets only the owner Pages host and has no conflicting A/AAAA or other data at that label. Inspect inherited CAA, including wildcard `issuewild` when relevant, and authorization for the issuer GitHub uses. Check DNSSEC/resolver errors, unexpected proxying and domain-verification conflicts. Never change inherited/apex CAA or unrelated records without separate authorization. After fixing an identified cause and allowing propagation, a single controlled removal/re-attachment of the fixture's Pages custom domain may retry provisioning. Obtain approval and announce that mutation; do not repeatedly detach or request certificates.
+
+[GitHub HTTPS guidance](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https) · [Custom-domain troubleshooting](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/troubleshooting-custom-domains-and-github-pages)
+
+## Fallback investigation
+
+If Pages still fails after the 24-hour investigation, propose a separate Cloudflare Pages static fixture using only this reviewed HTML file. First test its provider HTTPS URL, then request approval for one exact custom hostname and its cleanup. Do not connect the Docksite production branch, enable automatic production deployments or reuse the unresolved hostname until its prior binding/record is removed. Account eligibility, hostname validation and certificate behavior must be checked before choosing this host; this alternative has not been tested yet. [Cloudflare Pages custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/)
+
+Separately evaluate a Caddy build containing the Cloudflare DNS module, non-root execution, private persistent ACME storage, a least-privilege token, and DNS-01 for `*.docksite.dpdns.org`. Start with ACME staging and an isolated test; no issuance or TXT writes happen under the current approval. DNS-01 needs no inbound port, but serving users still needs working public 443 ingress, correct TLS termination and preserved Host. Altare's assigned app port and managed exact-host HTTPS do not establish wildcard ingress. Ask Altare to confirm wildcard/custom-host routing and certificate termination before implementing redirects; a certificate alone cannot make a CNAME connect to an assigned nonstandard port. [Caddy HTTPS](https://caddyserver.com/docs/automatic-https) · [Altare connectivity](https://docs.altare.gg/platform/connecting)
+
+Let's Encrypt documents 50 new certificates per registered domain per seven days and five per identical identifier set per seven days, subject to its renewal exceptions. It uses the Public Suffix List; the current list includes `dpdns.org` in its private section. This suggests `docksite.dpdns.org` is the registrable boundary, rather than assuming one shared bucket for every dpdns.org tenant. Confirm CA interpretation and actual remaining quota before issuance; neither remaining quota nor Altare's issuer policy is established. Preserve ACME account/certificate state and honor Retry-After; use staging during experiments. A wildcard covers one label only, not the apex or deeper names. [CA rate limits](https://letsencrypt.org/docs/rate-limits/) · [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat)
+
+Default recommendation remains a scoped Pages trial, with working HTTPS required. Redirect mode stays disabled until ingress is proven. No production enablement follows automatically from a successful trial.

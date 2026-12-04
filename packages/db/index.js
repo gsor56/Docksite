@@ -28,6 +28,11 @@ export function migrate() {
   const versions = files(directory);
   if (config.PROJECTS_ENABLED || projectsInstalled())
     versions.push(...files(new URL('projects/', directory), 'projects/'));
+  if (
+    config.PROJECT_REPO_REVIEW_ENABLED ||
+    db.prepare("SELECT 1 FROM sqlite_master WHERE name='project_repo_reviews'").get()
+  )
+    versions.push(...files(new URL('review/', directory), 'review/'));
   if (config.ADMIN_API_ENABLED) versions.push(...files(new URL('admin/', directory), 'admin/'));
   const hasTable = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?");
   const installed = hasTable.get('schema_migrations')
@@ -95,7 +100,9 @@ export function requireSchema() {
     (config.ADMIN_API_ENABLED &&
       !db
         .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admin_api_nonces'")
-        .get())
+        .get()) ||
+    (config.PROJECT_REPO_REVIEW_ENABLED &&
+      !db.prepare("SELECT 1 FROM sqlite_master WHERE name='project_repo_reviews'").get())
   ) {
     throw new Error('Database is not migrated. Run npm run migrate.');
   }

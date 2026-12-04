@@ -20,12 +20,19 @@ import { findUser } from '@docksite/db/repositories/users';
 import { HttpError } from './http.js';
 import { createGitHubPagesChecks, createProjectChecks } from './project-network.js';
 import { createDnsProvider } from './dns-provider.js';
+import {
+  repoReview,
+  reviewInstalled,
+  requireActivation,
+  reviewState,
+} from '@docksite/db/repositories/repo-reviews';
 
 const dns = createDnsProvider();
 const check = createProjectChecks({ demo: config.PROJECTS_DEMO });
 const pages = createGitHubPagesChecks();
 
 export function publishListing(project, domain, actor) {
+  requireActivation(project.id);
   if (
     project.state !== 'domain_chosen' ||
     !domain.verified_at ||
@@ -75,6 +82,10 @@ export function publishListing(project, domain, actor) {
     ).run(project.slug, ...fields, project.owner_id, project.id, timestamp, timestamp, timestamp);
   }
   changeState(project, 'live', actor);
+  if (repoReview(project.id))
+    db.prepare(
+      'UPDATE project_repo_reviews SET activated_commit=approved_commit WHERE project_id=?',
+    ).run(project.id);
 }
 
 function claimJob(projectId) {
@@ -144,6 +155,7 @@ export async function reconcileProjectDns(projectId, provider = dns, pagesChecks
     let recordId = null;
     try {
       if (job.dns_action === 'publish') {
+        requireActivation(projectId);
         if (job.dns_mode === 'github-pages')
           await pagesChecks.verifyBinding(projectById(projectId), job);
         recordId = await provider.ensure(job);
@@ -192,6 +204,19 @@ export async function verifyAndPublish(
   const domain = domainFor(id);
   if (project.state !== 'domain_chosen' || !domain)
     throw new HttpError(409, 'Choose a domain before verifying it.');
+  if (repoReview(id)) {
+    const review = repoReview(id);
+    if (domain.dns_mode === 'github-pages') await pagesChecks.verifyOrigin(project, domain);
+    else await verify(project, domain);
+    db.transaction(() => {
+      const current = repoReview(id);
+      if (current.version !== review.version || current.state !== 'domain_requested')
+        throw new HttpError(409, 'The review changed. Open the workspace again.');
+      verifySelection(id, actor, project, domain);
+      reviewState(id, 'awaiting_final_check', actor);
+    }).immediate();
+    return projectById(id);
+  }
   const github = domain.dns_mode === 'github-pages';
   const verifyingOrigin = github && !domain.verified_at;
   if (verifyingOrigin) await pagesChecks.verifyOrigin(project, domain);
@@ -276,6 +301,26 @@ export function startProjectWorker() {
       for (const { project_id } of jobs) await reconcileProjectDns(project_id);
       if (!config.PROJECTS_ENABLED) return;
       const due = new Date(timestamp - config.PROJECT_CHECK_INTERVAL_SECONDS * 1000).toISOString();
+      if (reviewInstalled()) {
+        const { runRepositoryChecks } = await import('./volunteer-review.js');
+        const pending = db
+          .prepare(
+            "SELECT project_id FROM project_repo_reviews WHERE state IN ('approved','domain_requested','awaiting_final_check','live') AND (checked_at IS NULL OR checked_at<=?) ORDER BY checked_at LIMIT 10",
+          )
+          .all(due);
+        for (const { project_id } of pending)
+          await runRepositoryChecks(project_id, { operator: 'scheduled-check' });
+        const orphans = db
+          .prepare(
+            'SELECT d.id FROM project_domains d LEFT JOIN projects p ON p.id=d.project_id WHERE p.id IS NULL',
+          )
+          .all();
+        for (const { id } of orphans)
+          db.prepare('UPDATE project_domains SET check_error=? WHERE id=?').run(
+            'Orphaned DNS record. Operator review required; no untracked deletion is allowed.',
+            id,
+          );
+      }
       const live = db
         .prepare(
           `SELECT d.project_id FROM project_domains d JOIN projects p ON p.id=d.project_id

@@ -17,7 +17,19 @@ const login = z.object({
   password,
   code: z.string().regex(/^\d{6}$/),
 });
-const actions = z.enum(['approve', 'reject', 'suspend', 'restore', 'remove']);
+const actions = z.enum([
+  'approve',
+  'reject',
+  'suspend',
+  'restore',
+  'remove',
+  'decline',
+  'request-changes',
+  'checks',
+  'review',
+  'viewed',
+  'activate',
+]);
 const page = z.coerce.number().int().min(1).max(100000).default(1);
 const formatTime = (value) =>
   value ? new Date(value).toISOString().slice(0, 16).replace('T', ' ') : '';
@@ -157,11 +169,18 @@ export function createLocalAdminApp({ operators, api, port }) {
   }
   app.post(
     '/projects/:id/:action',
-    limit(6, (req) => req.params.action !== 'remove'),
+    limit(12, (req) => !['remove', 'decline', 'reject', 'suspend'].includes(req.params.action)),
     async (req, res) => {
       const id = parse(idSchema, req.params.id);
       const action = parse(actions, req.params.action);
-      if (action === 'remove') await requirePassword(req);
+      const destructive = ['remove', 'decline', 'reject', 'suspend'].includes(action);
+      const project = destructive ? await api(req.session.operator, '/projects/' + id) : null;
+      if (destructive && project?.review) {
+        const supplied = parse(password, req.body.current_password);
+        const code = parse(z.string().regex(/^\d{6}$/), req.body.code);
+        if (!(await operators.authenticate(req.session.operator, supplied, code)))
+          throw new HttpError(401, 'Enter your password and a fresh one-time code.');
+      } else if (action === 'remove') await requirePassword(req);
       const reason = parse(z.string().trim().max(500).default(''), req.body.reason);
       await api(req.session.operator, '/projects/' + id + '/' + action, { reason });
       res.redirect(303, '/projects/' + id);

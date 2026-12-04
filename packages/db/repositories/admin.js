@@ -2,6 +2,7 @@ import { db } from '../index.js';
 import { HttpError } from '@docksite/utils/http';
 import { projectStates } from '@docksite/utils/admin-protocol';
 import { audit, publishingPaused } from './projects.js';
+import { publicReview, reviewInstalled } from './repo-reviews.js';
 
 const reviewFilter = `(p.state IN ('submitted','suspended') OR d.check_error IS NOT NULL OR EXISTS (
   SELECT 1 FROM abuse_reports r WHERE r.project_id=p.id AND r.status IN ('open','in-review'))) `;
@@ -11,6 +12,18 @@ const projectFields = `p.id,p.name,p.slug,p.description,p.repo_url,p.tool_url,p.
 const projectSource =
   'projects p JOIN users u ON u.id=p.owner_id LEFT JOIN project_domains d ON d.project_id=p.id';
 export const adminPageSize = 30;
+const effectiveState = () =>
+  reviewInstalled()
+    ? 'COALESCE((SELECT state FROM project_repo_reviews v WHERE v.project_id=p.id),p.state)'
+    : 'p.state';
+const attention = () =>
+  reviewInstalled()
+    ? '(' +
+      reviewFilter +
+      " OR EXISTS (SELECT 1 FROM project_repo_reviews v WHERE v.project_id=p.id AND (v.repo_changed=1 OR v.state IN ('verified','in_review','awaiting_final_check') OR EXISTS (SELECT 1 FROM json_each(v.report_json,'$.items') j WHERE json_extract(j.value,'$.status')='fail'))))"
+    : reviewFilter;
+const fields = () =>
+  projectFields.replace('p.state,', 'p.state AS legacy_state,' + effectiveState() + ' AS state,');
 
 export function consumeAdminNonce({ nonce, expiresAt }) {
   return db
@@ -28,14 +41,21 @@ export function consumeAdminNonce({ nonce, expiresAt }) {
 }
 
 export function adminDashboard() {
-  const projects = db.prepare('SELECT state,COUNT(*) AS total FROM projects GROUP BY state').all();
+  const projects = db
+    .prepare(
+      'SELECT ' +
+        effectiveState() +
+        ' AS state,COUNT(*) AS total FROM projects p GROUP BY ' +
+        effectiveState(),
+    )
+    .all();
   const states = Object.fromEntries(projectStates.map((state) => [state, 0]));
   for (const { state, total } of projects) states[state] = total;
   const reports = db
     .prepare('SELECT status,COUNT(*) AS total FROM abuse_reports GROUP BY status ORDER BY status')
     .all();
   const queue = db
-    .prepare(`SELECT COUNT(*) AS total FROM ${projectSource} WHERE ${reviewFilter}`)
+    .prepare(`SELECT COUNT(*) AS total FROM ${projectSource} WHERE ${attention()}`)
     .get().total;
   const since = new Date(Date.now() - 7 * 86400000).toISOString();
   const weekly = db
@@ -64,28 +84,32 @@ export function adminProjects({ search, state, review, page, approved = false })
     params.push(contains, contains, contains, contains);
   }
   if (state) {
-    conditions.push('p.state=?');
-    params.push(state);
+    if (state === 'awaiting_review')
+      conditions.push(effectiveState() + " IN ('submitted','verified','in_review')");
+    else {
+      conditions.push(effectiveState() + '=?');
+      params.push(state);
+    }
   }
   if (approved) conditions.push("p.state IN ('approved','domain_chosen','live')");
-  if (review) conditions.push(reviewFilter);
+  if (review) conditions.push(attention());
   const from = `FROM ${projectSource} ${conditions.length ? 'WHERE ' + conditions.join(' AND ') : ''}`;
   const total = db.prepare('SELECT COUNT(*) AS total ' + from).get(...params).total;
   const projects = db
-    .prepare(`SELECT ${projectFields} ${from} ORDER BY p.id DESC LIMIT ? OFFSET ?`)
+    .prepare(`SELECT ${fields()} ${from} ORDER BY p.id DESC LIMIT ? OFFSET ?`)
     .all(...params, adminPageSize, (page - 1) * adminPageSize);
   return { projects, total, page, limit: adminPageSize };
 }
 
 export const adminRequests = (page) => ({
-  waiting: adminProjects({ state: 'submitted', page }),
+  waiting: adminProjects({ state: 'awaiting_review', page }),
   approved: adminProjects({ approved: true, page }),
 });
 
 export function adminProject(id) {
-  const project = db.prepare(`SELECT ${projectFields} FROM ${projectSource} WHERE p.id=?`).get(id);
+  const project = db.prepare(`SELECT ${fields()} FROM ${projectSource} WHERE p.id=?`).get(id);
   if (!project) throw new HttpError(404, 'Project not found.');
-  return project;
+  return { ...project, review: publicReview(id) };
 }
 
 export function adminUsers(page) {

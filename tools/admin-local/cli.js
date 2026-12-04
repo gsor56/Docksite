@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { open, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import QRCode from 'qrcode';
+import { spawn } from 'node:child_process';
+import { githubRepository, httpsUrl } from '@docksite/utils/project-input';
 import { parse, idSchema } from '@docksite/utils/validation';
 import { createAdminClient } from './client.js';
 import { dataDirectory, loadLocalEnvironment } from './config.js';
@@ -27,8 +29,29 @@ const commands = [
   'users',
   'disable-user',
   'audit',
+  'checks',
+  'review',
+  'decline',
+  'request-changes',
+  'viewed',
+  'activate',
+  'open-links',
+  'block-repository',
+  'unblock-repository',
 ];
-const mutations = ['approve', 'reject', 'suspend', 'restore', 'remove'];
+const mutations = [
+  'approve',
+  'reject',
+  'suspend',
+  'restore',
+  'remove',
+  'checks',
+  'review',
+  'decline',
+  'request-changes',
+  'viewed',
+  'activate',
+];
 
 async function prompt(label) {
   if (!process.stdin.isTTY || !process.stderr.isTTY)
@@ -82,12 +105,53 @@ async function run(operators) {
   if (!(await operators.authenticate(username, password, code)))
     throw new Error('The credentials or one-time code were not accepted.');
   if (
-    ['remove', 'disable-user', 'resume-publishing'].includes(command) &&
+    [
+      'remove',
+      'reject',
+      'decline',
+      'suspend',
+      'disable-user',
+      'resume-publishing',
+      'unblock-repository',
+    ].includes(command) &&
     !(await operators.confirmPassword(username, await prompt('Repeat password to confirm')))
   )
     throw new Error('The password was not accepted.');
 
   const api = createAdminClient();
+  if (command === 'open-links') {
+    const project = await api(username, '/projects/' + parse(idSchema, value));
+    const links = [githubRepository(project.repo_url)];
+    if (project.review?.derived_url) links.push(httpsUrl(project.review.derived_url).href);
+    for (const link of links) {
+      const child = spawn(
+        process.platform === 'win32'
+          ? 'explorer.exe'
+          : process.platform === 'darwin'
+            ? 'open'
+            : 'xdg-open',
+        [link],
+        { detached: true, stdio: 'ignore', windowsHide: true },
+      );
+      child.on('error', () => {
+        process.stderr.write('Could not open the browser. Use the links in project details.\n');
+      });
+      child.unref();
+    }
+    return;
+  }
+  if (['block-repository', 'unblock-repository'].includes(command)) {
+    console.log(
+      JSON.stringify(
+        await api(username, '/repository-blocklist', {
+          entry: value,
+          reason: extra || '',
+          remove: command === 'unblock-repository',
+        }),
+      ),
+    );
+    return;
+  }
   if (command === 'requests') {
     const number = value ? parse(idSchema, value) : 1;
     const { waiting, approved } = await api(username, '/requests?page=' + number);

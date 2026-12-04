@@ -1,0 +1,32 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<%- include('partials/page-header', { heading: project.name, catalogHeader: true }) %>
+<section class="page-section stack">
+  <% const projectPath = '/projects/' + project.id; %>
+  <p>State: <%= (review?.state || project.state).replaceAll('_', ' ') %></p>
+  <% if (review?.reason || project.review_reason) { %><p class="alert"><%= review?.reason || project.review_reason %></p><% } %>
+  <p><a href="<%= project.repo_url %>" rel="noreferrer">GitHub repository</a></p>
+  <% if (review?.derived_url) { %><p>Tool address found: <a href="<%= review.derived_url %>" rel="noreferrer"><%= review.derived_url %></a></p><% } else { %><p>No HTTPS tool address found. You can be reviewed, but cannot activate until GitHub Pages or the repository website has a working HTTPS address.</p><% } %>
+  <% if (review?.state === 'submitted') { %>
+    <div class="card stack">
+      <h2>Verify repository ownership</h2>
+      <p>Commit a file named <code>docksite-verify.txt</code> at the root of the repository's default branch. Put only the token below in it. It expires after seven days and works once.</p>
+      <% if (token) { %><code class="break" data-ownership-token><%= token %></code><p>Copy it now. It will not be shown again.</p><% } else { %><p>If you did not save the token, create a new one. The previous token will stop working.</p><% } %>
+      <form method="post" action="<%= projectPath %>/ownership"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn">Check now</button></form>
+      <form method="post" action="<%= projectPath %>/new-proof"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-secondary">Create new verification token</button></form>
+    </div>
+  <% } %>
+  <% if (review?.verified_at && !['submitted','declined','changes_requested','archived'].includes(review.state)) { %><p>Ownership verified. Approval is always a manual operator decision.</p><% } %>
+  <% if (['approved','domain_requested','awaiting_final_check','live','suspended'].includes(review?.state)) { %><a class="btn" href="<%= cmsUrl('/projects/' + project.id) %>">Open CMS workspace</a><% } %>
+  <% if (review?.report) { %><%- include('partials/repo-report', { review }) %><% } %>
+  <% if (review && !['archived','suspended'].includes(review.state)) { %>
+    <form class="card stack" method="post" action="<%= projectPath %>/resync">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('partials/project-fields', { project }) %>
+      <p>Resync reads GitHub again and pins the current commit. A changed repository or address needs review. After a decline or change request, verify ownership again.</p>
+      <button class="btn">Resync from GitHub / resubmit</button>
+    </form>
+    <form method="post" action="<%= projectPath %>/withdraw"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-secondary">Withdraw project</button></form>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

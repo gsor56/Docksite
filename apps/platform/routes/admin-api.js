@@ -26,6 +26,8 @@ import { findUser } from '@docksite/db/repositories/users';
 import { projectStates, verifyAdminRequest } from '@docksite/utils/admin-protocol';
 import { HttpError } from '@docksite/utils/http';
 import { restoreProject } from '@docksite/utils/project-publishing';
+import { operatorReview } from '@docksite/utils/volunteer-review';
+import { repoReview, blockRepository } from '@docksite/db/repositories/repo-reviews';
 import { idSchema, parse } from '@docksite/utils/validation';
 
 const pageSchema = z.coerce.number().int().min(1).max(100000).default(1);
@@ -161,10 +163,22 @@ export function createAdminApi({ loopback = false } = {}) {
       withAdminAudit(req.adminActor, 'project_viewed', 'project', id, () => adminProject(id)),
     );
   });
-  router.post('/projects/:id/:action', (req, res) => {
+  router.post('/projects/:id/:action', async (req, res) => {
     const id = parse(idSchema, req.params.id);
     const action = parse(
-      z.enum(['approve', 'reject', 'suspend', 'restore', 'remove']),
+      z.enum([
+        'approve',
+        'reject',
+        'suspend',
+        'restore',
+        'remove',
+        'decline',
+        'request-changes',
+        'checks',
+        'review',
+        'viewed',
+        'activate',
+      ]),
       req.params.action,
     );
     const { reason } = parse(
@@ -172,12 +186,37 @@ export function createAdminApi({ loopback = false } = {}) {
       req.body,
     );
     if (action === 'reject' && !reason) throw new HttpError(422, 'Enter a rejection reason.');
+    if (repoReview(id)) {
+      const review = await operatorReview(
+        id,
+        action,
+        req.adminActor,
+        reason,
+        req.app.locals.repoReviewServices,
+      );
+      audit(req.adminActor, 'admin.' + action, 'project', id);
+      return res.json({ id, state: review.state });
+    }
+    if (!['approve', 'reject', 'suspend', 'restore', 'remove'].includes(action))
+      throw new HttpError(409, 'This action requires a repository review submission.');
     const project = withAdminAudit(req.adminActor, action, 'project', id, () => {
       if (action === 'approve') return approveProject(id, req.adminActor);
       if (action === 'restore') return restoreProject(id, req.adminActor);
       return reviewProject(id, req.adminActor, actionStates[action], reason);
     });
     res.json({ id, state: project.state });
+  });
+  router.post('/repository-blocklist', (req, res) => {
+    const { entry, reason, remove } = parse(
+      z.strictObject({
+        entry: z.string().max(150),
+        reason: z.string().trim().min(1).max(500),
+        remove: z.boolean().default(false),
+      }),
+      req.body,
+    );
+    blockRepository(entry, reason, req.adminActor, remove);
+    res.json({ saved: true });
   });
   router.get('/users', (req, res) => {
     const { page } = parse(z.strictObject({ page: pageSchema }), req.query);

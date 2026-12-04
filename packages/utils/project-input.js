@@ -42,16 +42,49 @@ export function httpsUrl(value) {
 }
 
 export function githubRepository(value) {
-  const url = httpsUrl(value);
-  const path = url.pathname.replace(/\/$/, '').replace(/\.git$/i, '');
   if (
-    url.hostname !== 'github.com' ||
-    url.search ||
-    url.hash ||
-    !/^\/[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(path)
+    typeof value !== 'string' ||
+    value !== value.trim() ||
+    !/^https:\/\/github\.com\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9_.-]{1,100}\/?$/.test(
+      value,
+    )
   )
-    throw new HttpError(422, 'Enter the URL of a public GitHub repository.');
-  return 'https://github.com' + path;
+    throw new HttpError(
+      422,
+      'Use https://github.com/owner/repo only, without extra paths, credentials, queries or fragments.',
+    );
+  const canonical = value.replace(/\/$/, '');
+  const [owner, repo] = canonical.slice(19).split('/');
+  if (owner.includes('--') || /\.git$/i.test(repo) || /^\.+$/.test(repo))
+    throw new HttpError(422, 'Use the public repository address, without .git or dot paths.');
+  return canonical;
+}
+
+export function repositorySubmission(body, editing = false) {
+  const accepted = new Set([
+    '_csrf',
+    'name',
+    'description',
+    'repo_url',
+    ...(editing ? ['tagline', 'change_domain'] : []),
+  ]);
+  if (!body || typeof body !== 'object' || Object.keys(body).some((key) => !accepted.has(key)))
+    throw new HttpError(422, 'Submit only a name, description and GitHub repository link.');
+  const input = parse(
+    z.object({
+      name: z.string().trim().min(2).max(100),
+      description: z.string().trim().min(20).max(2000),
+      repo_url: z.string().min(1).max(500),
+      ...(editing ? { tagline: z.string().trim().max(180).default('') } : {}),
+    }),
+    body,
+  );
+  if (Object.keys(body).some((key) => /url|link/i.test(key) && key !== 'repo_url'))
+    throw new HttpError(
+      422,
+      'Submit only a GitHub repository link. Docksite finds the tool address.',
+    );
+  return { ...input, tagline: input.tagline || '', repo_url: githubRepository(input.repo_url) };
 }
 
 export function githubPagesOrigin(project) {
@@ -97,10 +130,11 @@ export function allowedLabel(label) {
 }
 
 export function domainInput(body, project) {
-  const { type, address } = parse(
+  const { type, address, mode } = parse(
     z.object({
       type: z.enum(['subdomain', 'custom']),
       address: z.string().trim().min(1).max(253),
+      mode: z.enum(['redirect', 'github-pages']).optional(),
     }),
     body,
   );
@@ -120,12 +154,24 @@ export function domainInput(body, project) {
   const hostname = label + '.' + config.PROJECT_DOMAIN_SUFFIX;
   if (config.PROJECT_DNS_ALLOWED_HOSTNAME && hostname !== config.PROJECT_DNS_ALLOWED_HOSTNAME)
     throw new HttpError(409, 'This trial allows only its configured managed hostname.');
-  if (config.PROJECT_DNS_MODE === 'github-pages') {
+  const selectedMode = project.repository_review
+    ? mode || (config.PROJECTS_DEMO ? 'redirect' : 'github-pages')
+    : config.PROJECT_DNS_MODE;
+  if (selectedMode === 'github-pages') {
     const url = githubPagesOrigin(project);
-    if (url.hostname !== config.PROJECT_DNS_TARGET)
+    if (!project.repository_review && url.hostname !== config.PROJECT_DNS_TARGET)
       throw new HttpError(422, 'This trial uses the configured GitHub Pages account.');
     return { type, label, hostname, target: url.hostname, dnsMode: 'github-pages' };
   }
+  if (
+    project.repository_review &&
+    !config.PROJECTS_DEMO &&
+    (!config.PROJECT_REDIRECT_INGRESS_READY || !config.PROJECT_DNS_TARGET)
+  )
+    throw new HttpError(
+      409,
+      'Docksite redirect HTTPS is not ready. Use GitHub Pages or your verified custom hostname.',
+    );
   return {
     type,
     label,

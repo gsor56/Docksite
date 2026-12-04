@@ -15,8 +15,9 @@ import settings from './routes/settings.js';
 import content from './routes/content.js';
 import projects from './routes/projects.js';
 
-export function createCmsApp() {
+export function createCmsApp({ repoReviewServices } = {}) {
   const app = express();
+  app.locals.repoReviewServices = repoReviewServices;
   configureApp(app, 'cms', new URL('./', import.meta.url));
   app.use(auth);
   app.use(cmsAccess);

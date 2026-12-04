@@ -1,58 +1,49 @@
 # Publish a tool on Docksite
 
-## Before you submit
+Docksite reviews and lists tools hosted by their developers. It never runs a submitted repository. Production managed publishing is currently off. This workflow requires `PROJECTS_ENABLED=true` and `PROJECT_REPO_REVIEW_ENABLED=true`; older projects retain their existing workflow.
 
-Host your tool on a public HTTPS URL you control. Make its GitHub repository public. You need access to the host to add a small text file. The hosted tool must respond successfully over HTTPS. If it redirects, keep the redirects on the same registered domain.
+## 1. Submit your repository
 
-## 1. Ask for review
+Sign in and open **Submit a project**. Enter a name, short description and one link: `https://github.com/owner/repo`. A trailing slash is allowed. Other hosts, HTTP, `.git`, extra paths, queries, fragments and URL credentials are rejected. You cannot enter a tool address.
 
-Sign in or register in the main Docksite app. Go to **Submit a project** and choose **Submit a working project**. Enter the tool name, a description, the public GitHub repository and the HTTPS address visitors should open. A short tagline helps people understand what the tool does in the directory.
+Docksite reads public GitHub metadata, pins the default branch commit and attaches an advisory report. README/license information, archive status, account age, size and suspicious root files are reported for manual review. GitHub errors and rate limits never approve a project. The operator can rerun checks later. Repository/owner blocklists, duplicate detection and account/IP limits apply.
 
-Open **My projects** from your dashboard to see the decision. When the owner approves it, **Open CMS workspace** appears next to the project. Follow the link and sign in with the same account.
+## 2. Prove ownership
 
-## 2. Choose an address
+Copy the token shown after submission. Commit a root file named `docksite-verify.txt` containing only that token to the repository's default branch. Select **Check now** on **Submission status**. The token is shown once, stored only as a hash, expires after seven days and works once. **Create new verification token** invalidates the old token if you lost it.
 
-| Option             | What to do                                                                                                                                                                                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Docksite subdomain | Choose one available label, such as `sample-tool` for `sample-tool.docksite.dpdns.org`. Use 3–40 letters, digits or hyphens. Start and end with a letter or digit. Docksite creates the DNS record. The workspace shows how HTTPS is served.         |
-| Custom domain      | Add the exact hostname to your tool in your hosting provider's settings. Check the certificate and verify the tool works over HTTPS. Submit that HTTPS URL and add the TXT value shown at `_docksite.<your-hostname>`. Keep the TXT record in place. |
+Until this succeeds, the submission cannot be approved. Invalid links are rejected before creation; ownership is proved after creation, before review.
 
-Save the project token somewhere private if you want to use the reports API. The CMS displays it once. The TXT value and ownership file are separate from that credential.
+Docksite derives the tool address from GitHub Pages or the repository's HTTPS website field. Change those settings on GitHub, then resync; you cannot override the address in Docksite. Missing addresses allow review, but block domain setup and activation. Checks reject private/local addresses, pin public DNS results and inspect each redirect. Redirects to another registered domain are flagged without following them.
 
-### Examples for a custom domain
+## 3. Wait for review
 
-- **GitHub Pages.** Verify a domain you own in GitHub. In the site's **Settings → Pages**, enter `tool.example.com` as the custom domain. Create a DNS-only CNAME from that hostname to `YOUR-ACCOUNT.github.io`. Wait for the certificate, turn on **Enforce HTTPS**, then open `https://tool.example.com/.well-known/docksite.txt` and check the deployed file. [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
-- **Netlify.** In **Domain management**, add `tool.example.com` to the site. For a DNS zone you manage elsewhere, create the CNAME shown by Netlify, typically from that hostname to `YOUR-SITE.netlify.app`. Wait for Netlify to provision HTTPS, then open the site and its ownership file using the custom hostname. [Netlify external DNS](https://docs.netlify.com/manage/domains/configure-domains/configure-external-dns/)
+States are submitted (ownership unverified), verified, in review, approved, domain requested, awaiting final check and live; also declined, changes requested, suspended and archived. Decision reasons appear on **Submission status**. Approval is always manual.
 
-For a Docksite redirect address, use the tool’s working HTTPS URL in your submission. Docksite’s redirect service serves HTTPS on the issued address. Your tool stays on its own host.
+After a decline or change request, improve the repository, select **Resync from GitHub / resubmit**, then create a new ownership token and verify again. Resync pins the current commit. A changed approved commit or destination needs another review and withdraws the existing listing when you request resync. Scheduled change detection only flags live projects; it does not remove their listing or DNS automatically.
 
-### Docksite subdomains with GitHub Pages
+Approval opens the CMS workspace. The directory listing stays private until final activation and required HTTPS checks pass.
 
-Follow these steps when the workspace offers GitHub Pages for your Docksite subdomain. GitHub Pages must accept the exact issued hostname and serve it with a valid certificate.
+## 4. Choose an address last
 
-1. Publish the repository on Pages and submit its default HTTPS URL, such as `https://YOUR-ACCOUNT.github.io/YOUR-REPO/`, with the trailing slash.
-2. Choose the Docksite subdomain in the CMS. Publish the provided line at `.well-known/docksite.txt` in the site's source and select **Verify Pages site**. For a plain static site served from a branch, include an empty `.nojekyll` file so GitHub serves the ownership file.
-3. In that repository, open **Settings → Pages → Custom domain** and save the exact hostname shown in the CMS. Return to the CMS and select **Create DNS record**. Docksite checks the Pages binding and creates a DNS-only CNAME from that hostname to `YOUR-ACCOUNT.github.io`.
-4. Allow up to 24 hours after the Pages DNS check passes for GitHub to issue the certificate. The workspace shows **Waiting for certificate** when the CNAME is tracked and the host fails certificate validation. Select **Enforce HTTPS** in Pages once available. Docksite checks the site and ownership file over HTTPS on the issued hostname before it publishes. **Check HTTPS and publish** requests an immediate check. [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+After approval, choose an available label of 3–40 ASCII letters, digits or hyphens under the configured suffix. Start and end with a letter or digit. Reserved, profane, basic brand/look-alike and already-used names are blocked. No apex or deeper name can be issued.
 
-### If the certificate is delayed
+- **GitHub Pages (recommended):** the approved tool must use its repository's default Pages URL. Docksite derives the CNAME target, such as `owner.github.io`. Put the workspace's separate ownership line at `.well-known/docksite.txt` in the Pages source; plain static branch sites may need `.nojekyll`. First select **Verify domain and request final check** while the default Pages site still works. Then add the exact issued hostname in **GitHub → Settings → Pages → Custom domain**. Tell the operator it is ready. Only the operator's **activate** action checks the binding and creates the tracked DNS-only CNAME.
+- **Docksite redirect:** available only after the operator proves HTTPS coverage/routing for issued hostnames and explicitly configures the redirect ingress. Docksite redirects visitors to the approved tool. This mode is not proven on the current Altare deployment.
+- **Your custom hostname:** it must match the GitHub-derived tool hostname. Attach it at your hosting provider, ensure valid HTTPS, add the displayed `_docksite.<hostname>` TXT record, and serve the displayed `/.well-known/docksite.txt` file. Verify it in the workspace. The operator activates the listing; Docksite does not edit your DNS zone.
 
-- In **Settings → Pages**, check the DNS result and any certificate error for the exact hostname. Compare the public DNS answer with the DNS-only CNAME shown in the workspace.
-- Check the exact CNAME name for conflicting A, AAAA, CNAME or TXT records. Keep verification TXT records at the names assigned by the provider, such as `_docksite.<your-hostname>` for a custom Docksite listing. Ask the zone operator to review any conflict.
-- Check the applicable CAA policy at the hostname, its parent labels and the CNAME target. If CAA restricts regular certificates, it must authorize `letsencrypt.org` for GitHub Pages. [GitHub Pages certificate troubleshooting](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https#troubleshooting-certificate-provisioning-certificate-not-yet-created-error)
+No volunteer button creates DNS. Domain verification only puts the project in the final-check queue. The operator records **Tool site viewed**, checks the current commit and runs **activate**.
 
-In the Stage 1 trial, the default GitHub Pages HTTPS address loaded the test tool and the Docksite subdomain passed DNS validation. The certificate for the Docksite hostname was still pending at cleanup. The managed-hostname HTTPS test for a second provider is pending.
+Attaching a Pages custom hostname can redirect its default URL before DNS or the certificate works. Verify the default origin before binding. Activation checks the exact binding, creates the CNAME, then waits for the custom hostname to serve valid HTTPS and the ownership file. The directory stays private during this wait.
 
-## 3. Verify and publish
+Adding the proof file or saving the Pages custom domain may create a new commit. Use **Resync from GitHub** to send that commit back for review. During domain setup Docksite keeps the selected hostname and matching proof. The operator reviews and approves the new commit, records a new **Tool site viewed** check for that commit, then activates. Approval alone still creates no DNS.
 
-On your tool host, serve the exact line from **Domain status** as plain text at `/.well-known/docksite.txt`. It must be publicly accessible without signing in. For a custom domain, wait for the TXT record to appear in DNS.
+**Waiting for certificate** means the tracked CNAME exists but GitHub has not presented a valid certificate for it. Provisioning can take up to 24 hours. Enable **Enforce HTTPS** in Pages when available. Avoid repeatedly removing/re-adding the domain. Ask the operator to inspect DNS conflicts, Pages status and CAA if it stays pending. [GitHub HTTPS troubleshooting](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https#troubleshooting-certificate-provisioning-certificate-not-yet-created-error)
 
-For a redirect address or your own domain, return to the workspace and select **Verify and publish**. When the project says **Live**, use **View listing** to check its directory card and landing page. A managed subdomain can stay pending while DNS activation retries. Demo mode uses a path on the local Docksite instance and displays the proposed subdomain.
+## 5. Maintain or withdraw
 
-## 4. Maintain the listing
+The CMS keeps its listing editor, views/clicks and abuse summaries, project tokens, rotation and revocation. Tokens are shown once and scoped to one project's reports API. Keep them private.
 
-Use **Listing editor** to keep the title, tagline and description up to date. Changing the repository, tool URL or selected domain sends the project back to review. For a domain or URL change, keep the original host working until you’re ready to take the listing down for verification.
+Use **Submission status** to resync or withdraw. Suspension, decline after activation, removal and account deletion hide the listing, revoke tokens and durably queue deletion of tracked managed DNS. Provider outages can delay cleanup; the worker retries. A hostname stays reserved until cleanup finishes. Account deletion retains audit/reservation data and does not delete historical backups.
 
-Use **View reports** for directory views, outbound clicks, domain check status and abuse-report summaries. You can rotate or revoke the reports credential in **Project token**. **Archive project** removes the public listing and starts removal of the Docksite DNS record. Your tool stays on your own hosting.
-
-[Project lifecycle and operator details](PROJECT_LIFECYCLE.md)
+[Operator commands](ADMIN.md) · [Lifecycle](PROJECT_LIFECYCLE.md) · [Local review setup and domain decision](VOLUNTEER_REVIEW.md)

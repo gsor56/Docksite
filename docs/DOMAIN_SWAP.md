@@ -1,5 +1,7 @@
 # Docksite domain setup and rollback
 
+Current apex hosting and automatic read-only fallback are documented in [MIGRATION_ALTARE.md](MIGRATION_ALTARE.md). Repository publishing must never change that apex. Issued-host delivery is separate: see [the Altare/Pages assessment](VOLUNTEER_REVIEW.md#domain-recommendation). A Caddy DNS-challenge certificate does not by itself route public HTTPS from an arbitrary CNAME to an assigned port.
+
 ## Current host
 
 The Bot-Hosting deployment serves `https://docksite.dpdns.org` from `/release-7c613da/index.js` on the assigned `SERVER_PORT`. Cloudflare’s active zone has a DNS-only CNAME from `docksite.dpdns.org` to `ingress.bot-hosting.cloud`. Keep it DNS-only so the Bot-Hosting edge can serve TLS. Public resolvers can return the edge IP because Cloudflare flattens CNAMEs at the zone apex. Keep the existing TXT records while the hostname is attached.

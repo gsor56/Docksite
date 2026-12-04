@@ -2,6 +2,21 @@
 
 This records local implementation work, not public product releases. Public release notes are CMS-managed database records visible at /changelog only after publication. No historical releases are fabricated.
 
+## 2026-12-04
+
+- Prepared a disposable public Pages fixture and an approval-gated staging DNS/HTTPS plan with 24-hour certificate polling and cleanup. Scanned full reachable history and current source before review-branch publication; kept private operational details outside Git. Changed the two Docksite laptop task launchers to avoid console flashes while preserving their schedules.
+- Added opt-in repository-only volunteer review: strict GitHub URLs, bounded/cached GitHub metadata, hashed seven-day ownership challenges, derived tool addresses, advisory reports, commit pins/change flags and additive review states. Reused the CMS, account/token/report system, signed operator API and guarded DNS cleanup. Volunteers cannot create DNS; final operator activation requires a recent manual site check bound to the approved commit.
+- Extended laptop CLI and loopback panel with checks, review/change requests/decline, site-viewed notes, final activation, detailed filters/reports and repository blocklists. Repository destructive panel actions require fresh TOTP plus password re-entry. Added disposable security, browser and real CLI tests; original tests are unchanged. Publishing remains disabled in production, with GitHub Pages recommended until Altare redirect HTTPS is proven.
+- Completed the authorized Altare primary cutover using the final SQLite/WAL snapshot, restore/count checks and independent restore-verified backup. Bot-Hosting now runs the authorized read-only snapshot fallback with a banner and automatic apex-only failover/recovery. Corrected access/rollback documentation; 24-hour monitoring remains pending.
+
+- Before cutover, added the approved Altare ownership/certificate TXT records, verified custom-host TLS and scheduled independent in-memory backups from the signed-in operator computer.
+
+- Prepared and tested the `dc4bf38` Altare preview, process supervision, ingress adaptation, log rotation and daily backups before the authorized final synchronization/cutover. Lowered only the existing apex CNAME TTL to 60 seconds.
+
+- Documented read-only Altare discovery, verified API allocations, the current Node-container shell blocker, provider constraints and the approval-gated migration outline. No server, DNS or application behavior changed.
+
+- Added a workspace index covering the two Git worktrees, server-first storage preference, hosting and browser access references, and documentation expectations. Linked it from the application README and refreshed the handoff. This was documentation-only orientation; live hosting access was not revalidated.
+
 ## 2026-12-01
 
 - Added a public FAQ at `/faq`, linked from the footer. Its answers follow implemented behavior and adapt to the managed-projects flag and configured contacts. Information, policy, help and docs pages now use a centered reading column, divided sections and pill links. The Help and Docs indexes use the white directory-style cards. The About page now says the three apps run as one process in production.

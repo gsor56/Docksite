@@ -4,6 +4,13 @@ import { allowedLabel, domainInput } from '@docksite/utils/project-input';
 import { HttpError } from '@docksite/utils/http';
 import { db, now } from '../index.js';
 import { findUser, grantDeveloperAccess } from './users.js';
+import {
+  repoReview,
+  requireReviewApproval,
+  requireActivation,
+  reviewState,
+  reviewNameReserved,
+} from './repo-reviews.js';
 
 export const projectById = (id) => db.prepare('SELECT * FROM projects WHERE id=?').get(id);
 export const projectBySlug = (slug) => db.prepare('SELECT * FROM projects WHERE slug=?').get(slug);
@@ -65,6 +72,17 @@ export function changeState(project, state, actor, reason = null) {
     project.id,
   );
   audit(actor, 'project.' + state, 'project', project.id, { from: project.state });
+  if (repoReview(project.id)) {
+    const mapped = {
+      live: 'live',
+      suspended: 'suspended',
+      rejected: 'declined',
+      archived: 'archived',
+      domain_chosen: 'domain_requested',
+    }[state];
+    if (mapped && repoReview(project.id).state !== mapped)
+      reviewState(project.id, mapped, actor, reason);
+  }
 }
 
 export function reservedProjectLabel(label) {
@@ -92,18 +110,22 @@ function listingSlug(name) {
   }
 }
 
+export function assertSubmissionCapacity(actor) {
+  requirePublishingAvailable();
+  if (!findUser(actor.id)?.is_active) throw new HttpError(403, 'Account unavailable.');
+  const count = db
+    .prepare(
+      "SELECT COUNT(*) AS count FROM projects WHERE owner_id=? AND state NOT IN ('archived','rejected')",
+    )
+    .get(actor.id).count;
+  if (count >= config.PROJECT_LIMIT)
+    throw new HttpError(409, 'This account has reached its project limit.');
+}
+
 export function submitProject(input, actor) {
   return db
     .transaction(() => {
-      requirePublishingAvailable();
-      if (!findUser(actor.id)?.is_active) throw new HttpError(403, 'Account unavailable.');
-      const count = db
-        .prepare(
-          "SELECT COUNT(*) AS count FROM projects WHERE owner_id=? AND state NOT IN ('archived','rejected')",
-        )
-        .get(actor.id).count;
-      if (count >= config.PROJECT_LIMIT)
-        throw new HttpError(409, 'This account has reached its project limit.');
+      assertSubmissionCapacity(actor);
       const timestamp = now();
       const id = Number(
         db
@@ -214,6 +236,7 @@ export const recordedDnsOrigin = (domain, zoneId) =>
   );
 
 export function queueProjectDns(domain) {
+  requireActivation(domain.project_id);
   if (
     !domain.dns_record_id &&
     !domain.dns_action &&
@@ -235,11 +258,21 @@ export function approveProject(id, actor) {
       ensureReviewer(actor);
       requirePublishingAvailable();
       const project = requireProject(id);
+      requireReviewApproval(id);
       if (project.state !== 'submitted' && project.state !== 'approved')
         throw new HttpError(409, 'Only submitted projects can be approved.');
       if (!findUser(project.owner_id)?.is_active)
         throw new HttpError(409, 'The developer account is unavailable.');
       changeState(project, 'approved', actor);
+      const review = repoReview(id);
+      if (review) {
+        if (review.state === 'verified') reviewState(id, 'in_review', actor);
+        reviewState(id, 'approved', actor);
+        db.prepare(
+          'UPDATE project_repo_reviews SET approved_commit=pinned_commit,repo_changed=0 WHERE project_id=?',
+        ).run(id);
+        db.prepare('UPDATE projects SET tool_url=? WHERE id=?').run(review.derived_url || '', id);
+      }
       db.prepare('UPDATE projects SET approved_tool_url=tool_url WHERE id=?').run(id);
       grantDeveloperAccess(project.owner_id);
       return projectById(id);
@@ -308,10 +341,16 @@ export function chooseProjectDomain(id, actor, body) {
       const project = ownedProject(id, actor);
       if (project.state !== 'approved')
         throw new HttpError(409, 'This project needs approval before choosing a domain.');
-      const chosen = domainInput(body, project);
+      const review = repoReview(id);
+      if (review && (review.state !== 'approved' || !review.derived_url || review.repo_changed))
+        throw new HttpError(
+          409,
+          'A current approval and a derived HTTPS tool address are required.',
+        );
+      const chosen = domainInput(body, { ...project, repository_review: Boolean(review) });
       if (
         chosen.label &&
-        (reservedProjectLabel(chosen.label) ||
+        (reviewNameReserved(chosen.label) ||
           db
             .prepare(
               'SELECT 1 FROM tools WHERE subdomain=? AND (project_id IS NULL OR project_id<>?)',
@@ -392,6 +431,15 @@ export function editProject(id, actor, input, changeDomain = false) {
     .transaction(() => {
       const project = ownedProject(id, actor);
       if (project.state === 'archived') throw new HttpError(409, 'This project is archived.');
+      const review = repoReview(id);
+      if (
+        review &&
+        (input.repo_url !== project.repo_url || input.tool_url !== (review.derived_url || ''))
+      )
+        throw new HttpError(
+          422,
+          'Repository submissions use only their GitHub-derived tool address.',
+        );
       const endpointChanged =
         input.tool_url !== project.tool_url || input.repo_url !== project.repo_url || changeDomain;
       if (project.state === 'suspended' && endpointChanged)

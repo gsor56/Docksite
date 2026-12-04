@@ -1,0 +1,7 @@
+<div class="card stack">
+  <h2>Automated check report</h2>
+  <p>Advice only. These checks never approve a project. Checked <%= review.report.checkedAt %>.</p>
+  <p class="break">Pinned commit: <%= review.pinned_commit || 'Unavailable' %></p>
+  <% if (review.repo_changed) { %><p class="alert">The repository changed since approval. Operator review is needed.</p><% } %>
+  <ul><% for (const item of review.report.items) { %><li><strong><%= item.status %></strong>: <%= item.message %></li><% } %></ul>
+</div>

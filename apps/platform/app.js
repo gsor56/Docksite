@@ -16,8 +16,9 @@ import account from './routes/account.js';
 import { projectDomainGateway } from './middleware/project-domains.js';
 import { createAdminApi } from './routes/admin-api.js';
 
-export function createPlatformApp({ localGateway = true } = {}) {
+export function createPlatformApp({ localGateway = true, repoReviewServices } = {}) {
   const app = express();
+  app.locals.repoReviewServices = repoReviewServices;
   app.disable('x-powered-by');
   app.set('json spaces', 2);
   app.set('trust proxy', config.TRUST_PROXY);
@@ -27,7 +28,7 @@ export function createPlatformApp({ localGateway = true } = {}) {
   if (config.ADMIN_API_ENABLED && !config.ADMIN_API_PORT)
     app.use(config.ADMIN_API_PREFIX, createAdminApi());
   if (localGateway) {
-    const cms = createCmsApp();
+    const cms = createCmsApp({ repoReviewServices });
     const shortener = createLinkApp();
     app.use(subdomainRouting(cms, shortener));
     app.use('/cms', cms);

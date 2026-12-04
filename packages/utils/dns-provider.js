@@ -6,9 +6,11 @@ import {
   rememberCreatedDnsRecord,
   requirePublishingAvailable,
   reservedProjectLabel,
+  projectById,
 } from '@docksite/db/repositories/projects';
+import { repoReview, requireActivation } from '@docksite/db/repositories/repo-reviews';
 import { HttpError } from './http.js';
-import { allowedLabel } from './project-input.js';
+import { allowedLabel, githubPagesOrigin } from './project-input.js';
 
 export function mockDnsProvider(records = new Map()) {
   return {
@@ -66,6 +68,7 @@ export function cloudflareDnsProvider({
   function checkedJob(job, action) {
     requirePublishingAvailable();
     const domain = dnsJobDomain(job, [action]);
+    if (action === 'publish') requireActivation(domain.project_id);
     const host = domain.hostname;
     const ending = '.' + suffix;
     const label = host.endsWith(ending) ? host.slice(0, -ending.length) : '';
@@ -121,7 +124,12 @@ export function cloudflareDnsProvider({
   return {
     async ensure(job) {
       const domain = checkedJob(job, 'publish');
-      if (!target || domain.target !== target)
+      requireActivation(domain.project_id);
+      const expectedTarget =
+        domain.dns_mode === 'github-pages' && repoReview(domain.project_id)
+          ? githubPagesOrigin(projectById(domain.project_id)).hostname
+          : target;
+      if (!expectedTarget || domain.target !== expectedTarget)
         throw new HttpError(503, 'The managed DNS target needs operator configuration.');
       const signal = AbortSignal.timeout(35000);
       await checkZone(signal);
@@ -144,7 +152,7 @@ export function cloudflareDnsProvider({
         body: JSON.stringify({
           type: 'CNAME',
           name: domain.hostname,
-          content: target,
+          content: expectedTarget,
           proxied: false,
           ttl: 300,
           comment: marker(domain),

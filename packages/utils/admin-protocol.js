@@ -11,6 +11,13 @@ export const projectStates = [
   'suspended',
   'rejected',
   'archived',
+  'verified',
+  'in_review',
+  'domain_requested',
+  'awaiting_final_check',
+  'declined',
+  'changes_requested',
+  'awaiting_review',
 ];
 
 const windowSeconds = 30;

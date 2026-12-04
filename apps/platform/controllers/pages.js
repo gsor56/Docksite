@@ -38,6 +38,14 @@ export function categoryShow(req, res) {
 export const buildPage = (req, res) =>
   res.render('build', { title: 'Submit your project', categories: categories() });
 export function submitIdea(req, res) {
+  if (
+    config.PROJECT_REPO_REVIEW_ENABLED &&
+    Object.keys(req.body).some((key) => /url|link/i.test(key))
+  )
+    throw new HttpError(
+      422,
+      'Submit working projects through the GitHub repository form. Ideas do not accept links.',
+    );
   const data = parse(submissionSchema, req.body);
   if (config.PROJECTS_ENABLED && data.project_url) return res.redirect(303, '/projects/submit');
   if (

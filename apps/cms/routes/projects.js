@@ -7,6 +7,8 @@ import { HttpError } from '@docksite/utils/http';
 import { idSchema, parse } from '@docksite/utils/validation';
 import { projectInput } from '@docksite/utils/project-input';
 import { githubPagesCertificateError, validateRepository } from '@docksite/utils/project-network';
+import { publicReview, repoReview } from '@docksite/db/repositories/repo-reviews';
+import { resyncRepository } from '@docksite/utils/volunteer-review';
 import {
   archiveOwnedProject,
   reconcileProjectDns,
@@ -48,6 +50,11 @@ router.post('/projects/:id/review', requireRoles('owner'), writeLimit, async (re
     req.body,
   );
   const id = projectId(req);
+  if (repoReview(id))
+    throw new HttpError(
+      409,
+      'Use the signed laptop CLI or operator panel to review repository submissions.',
+    );
   if (action === 'approved') approveProject(id, req.user);
   else if (action === 'restore') restoreProject(id, req.user);
   else {
@@ -66,6 +73,7 @@ router.get('/projects/:id', (req, res) => {
   res.render('projects/show', {
     title: project.name,
     project,
+    review: publicReview(project.id),
     domain,
     waitingForCertificate:
       domain?.dns_mode === 'github-pages' &&
@@ -93,7 +101,7 @@ router.post('/projects/:id/domain', writeLimit, (req, res) => {
 });
 router.post('/projects/:id/verify', writeLimit, async (req, res) => {
   const id = projectId(req);
-  const project = await verifyAndPublish(id, req.user);
+  const project = await verifyAndPublish(id, req.user, req.app.locals.repoReviewServices);
   const domain = domainFor(id);
   if (project.state === 'live') req.session.flash = 'Project published.';
   else if (domain?.dns_mode === 'github-pages' && !domain.dns_action)
@@ -105,6 +113,10 @@ router.post('/projects/:id/verify', writeLimit, async (req, res) => {
 router.post('/projects/:id/edit', writeLimit, async (req, res) => {
   const id = projectId(req);
   const project = ownedProject(id, req.user);
+  if (repoReview(id)) {
+    await resyncRepository(id, req.user, req.body, req.app.locals.repoReviewServices);
+    return res.redirect(route(res, id));
+  }
   const input = projectInput(req.body);
   if (input.repo_url !== project.repo_url) await validateRepository(input.repo_url);
   editProject(id, req.user, input, req.body.change_domain === 'on');

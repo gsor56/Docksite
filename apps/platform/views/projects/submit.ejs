@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
 <div class="form-page">
-  <%- include('partials/page-header', { heading: title, subline: 'Submit a tool you host and its public GitHub repository.', catalogHeader: true }) %>
+  <%- include('partials/page-header', { heading: title, subline: repoReviewEnabled ? 'Submit your public GitHub repository, then verify ownership.' : 'Submit a tool you host and its public GitHub repository.', catalogHeader: true }) %>
   <section class="page-section">
     <p><a href="/docs/publish-project">Read the publishing guide</a></p>
     <form class="card stack" method="post" action="/projects/submit">
