@@ -26,7 +26,9 @@ Needs-attention includes health errors, abuse reports and changed approved HEAD 
 
 ## Domain recommendation
 
-Use **GitHub Pages** for the initial scoped trial, and **verified custom hostnames** for other hosting. Stage 1 created/removed the intended CNAME, but the certificate stayed pending over an hour; it was not a passing HTTPS publication trial. GitHub documents up to 24 hours. A real retry still needs separate approval.
+Use **GitHub Pages** for the initial scoped trial, and **verified custom hostnames** for other hosting. Stage 1 created/removed the intended CNAME, but the certificate stayed pending over an hour; it was not a passing HTTPS publication trial. GitHub documents up to 24 hours. The separately authorized retry result follows.
+
+The separately authorized 2026-12-04 retry passed valid hostname HTTPS, browser/directory checks and complete guarded DNS cleanup. Certificate approval followed one controlled Pages domain reattachment; the exact cause of the earlier delay is unproven. Pages is now the recommended tested mode, without a certificate timing guarantee. Redirect/wildcard ingress remains unproven. [Completed trial](STAGING_DNS_TRIAL.md)
 
 Altare currently runs a non-root Generic Node container with allocation `25290`, not a root sandbox controlling 80/443. Its managed HTTPS edge serves configured exact hostnames and rewrites Host. The supervisor accepts the apex/probe hostnames. Altare documents assigned ports and up to five provider names per app, but this does not prove wildcard custom-host forwarding for this account. A wildcard certificate alone cannot route arbitrary DNS-only CNAMEs to port 25290. [Altare ports/domains](https://docs.altare.gg/platform/connecting)
 
@@ -44,4 +46,4 @@ The owner approved reusing the existing [Stage 1 repo](https://github.com/gsor56
 
 The owner subsequently authorized a fresh disposable Pages fixture. Its repository, pending proof-file sequencing, one-host trial, 24-hour certificate polling, cleanup and alternative-host/Altare investigation are in [STAGING_DNS_TRIAL.md](STAGING_DNS_TRIAL.md). Fixture preparation does not authorize the trial or production enablement.
 
-Review the diff/tests, then authorize a separate staging deployment and one-host real DNS/HTTPS trial. Supply private scoped credentials outside Git. Verify Pages HTTPS and cleanup before production enablement. Managed publishing and the production admin API stay off until explicit approval. GitHub upload approval does not authorize deployment or DNS.
+The scoped staging trial and cleanup passed. The owner subsequently approved the production code release on 2026-12-04. Deploy from the reviewed branch without merging main or touching frontend-redesign. Keep managed publishing and the production admin API off during this release; configure and enable them only through an explicit launch decision. Supply private scoped credentials outside Git.
